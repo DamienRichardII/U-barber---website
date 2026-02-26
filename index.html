@@ -1,0 +1,2854 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>U-Barber</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* ===========================
+   RESET & VARIABLES
+=========================== */
+* { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+:root {
+  --black: #0a0a0a;
+  --dark: #111111;
+  --card: #1a1a1a;
+  --card2: #222222;
+  --card3: #2a2a2a;
+  --gold: #C9A84C;
+  --gold-light: #E8C97A;
+  --gold-dark: #A07830;
+  --white: #ffffff;
+  --gray: #8a8a8a;
+  --gray2: #555555;
+  --gray3: #333333;
+  --green: #30D158;
+  --red: #FF453A;
+  --blue: #0A84FF;
+  --orange: #FF9F0A;
+  --purple: #BF5AF2;
+  --radius: 16px;
+  --radius-lg: 24px;
+  --nav-h: 72px;
+  --status-h: 44px;
+}
+html, body {
+  font-family: 'Inter', -apple-system, sans-serif;
+  background: var(--black);
+  color: var(--white);
+  overflow: hidden;
+  height: 100%;
+  width: 100%;
+}
+
+/* ===========================
+   APP SHELL — PHONE FRAME
+=========================== */
+#app-shell {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  background: #050505;
+  padding: 20px;
+  overflow: auto;
+}
+
+.phone-frame {
+  width: 390px;
+  height: 844px;
+  background: var(--dark);
+  border-radius: 52px;
+  border: 1px solid rgba(255,255,255,0.1);
+  box-shadow:
+    0 0 0 1px rgba(201,168,76,0.15),
+    0 60px 120px rgba(0,0,0,0.9),
+    0 0 200px rgba(201,168,76,0.06),
+    inset 0 1px 0 rgba(255,255,255,0.08);
+  overflow: hidden;
+  position: relative;
+  flex-shrink: 0;
+}
+
+/* Dynamic Island */
+.dynamic-island {
+  position: absolute;
+  top: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 126px;
+  height: 36px;
+  background: #000;
+  border-radius: 20px;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.di-camera { width: 10px; height: 10px; border-radius: 50%; background: #1a1a1a; border: 1px solid #333; }
+.di-sensor { width: 10px; height: 10px; border-radius: 50%; background: #1a1a1a; border: 1px solid #333; position: relative; }
+.di-sensor::after { content:''; position:absolute; inset:2px; border-radius:50%; background:#0a0a0a; }
+
+/* Status bar */
+.status-bar {
+  height: var(--status-h);
+  padding: 14px 28px 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  z-index: 999;
+  pointer-events: none;
+}
+.status-time { font-size: 15px; font-weight: 600; letter-spacing: -0.3px; }
+.status-icons { display: flex; align-items: center; gap: 6px; }
+.status-icons svg { width: 16px; height: 12px; fill: var(--white); }
+
+/* Screen container */
+#screens {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+
+.screen {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  display: none;
+  flex-direction: column;
+  background: var(--black);
+}
+.screen.active { display: flex; }
+
+.screen-content {
+  flex: 1;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-top: var(--status-h);
+  padding-bottom: var(--nav-h);
+  scrollbar-width: none;
+}
+.screen-content::-webkit-scrollbar { display: none; }
+
+/* ===========================
+   NAVIGATION BAR
+=========================== */
+.tab-bar {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: var(--nav-h);
+  background: rgba(17,17,17,0.95);
+  backdrop-filter: blur(20px);
+  border-top: 1px solid rgba(255,255,255,0.06);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-around;
+  padding: 10px 0 0;
+  z-index: 500;
+}
+.tab-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  cursor: pointer;
+  padding: 6px 16px;
+  border-radius: 12px;
+  transition: all 0.2s;
+  min-width: 60px;
+}
+.tab-icon { font-size: 22px; transition: transform 0.2s; }
+.tab-label { font-size: 10px; font-weight: 500; color: var(--gray); transition: color 0.2s; }
+.tab-item.active .tab-label { color: var(--gold); }
+.tab-item.active .tab-icon { transform: scale(1.1); }
+.tab-dot {
+  width: 4px; height: 4px;
+  border-radius: 50%;
+  background: var(--gold);
+  position: absolute;
+  top: 6px;
+  opacity: 0;
+  transition: opacity 0.2s;
+}
+.tab-item.active .tab-dot { opacity: 1; }
+
+/* ===========================
+   UTILITY COMPONENTS
+=========================== */
+.gold-text {
+  background: linear-gradient(135deg, var(--gold-light), var(--gold));
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.btn {
+  border: none;
+  cursor: pointer;
+  font-family: inherit;
+  font-weight: 600;
+  border-radius: 14px;
+  transition: all 0.18s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.btn:active { transform: scale(0.97); }
+.btn-gold {
+  background: linear-gradient(135deg, var(--gold-light), var(--gold));
+  color: var(--black);
+  font-size: 15px;
+  padding: 16px;
+  width: 100%;
+}
+.btn-dark {
+  background: var(--card2);
+  color: var(--white);
+  font-size: 14px;
+  padding: 13px 20px;
+  border: 1px solid rgba(255,255,255,0.07);
+}
+.btn-outline {
+  background: transparent;
+  color: var(--gold);
+  font-size: 14px;
+  padding: 13px 20px;
+  border: 1px solid rgba(201,168,76,0.3);
+}
+.btn-icon {
+  width: 44px; height: 44px;
+  border-radius: 14px;
+  background: var(--card2);
+  border: 1px solid rgba(255,255,255,0.07);
+  font-size: 18px;
+}
+
+.card {
+  background: var(--card);
+  border: 1px solid rgba(255,255,255,0.05);
+  border-radius: var(--radius-lg);
+  overflow: hidden;
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+  margin-bottom: 14px;
+}
+.section-title-sm {
+  font-size: 17px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+}
+.section-link {
+  font-size: 13px;
+  color: var(--gold);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.avatar {
+  width: 48px; height: 48px;
+  border-radius: 50%;
+  background: var(--card2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  flex-shrink: 0;
+  position: relative;
+  overflow: hidden;
+}
+
+.badge-verified {
+  position: absolute;
+  bottom: -1px; right: -1px;
+  width: 18px; height: 18px;
+  background: var(--gold);
+  border-radius: 50%;
+  border: 2px solid var(--card);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 9px;
+  color: var(--black);
+  font-weight: 700;
+}
+
+.tag {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 100px;
+  font-size: 11px;
+  font-weight: 600;
+}
+.tag-gold { background: rgba(201,168,76,0.15); color: var(--gold); }
+.tag-green { background: rgba(48,209,88,0.15); color: var(--green); }
+.tag-red { background: rgba(255,69,58,0.15); color: var(--red); }
+.tag-blue { background: rgba(10,132,255,0.15); color: var(--blue); }
+
+.divider { height: 1px; background: rgba(255,255,255,0.05); margin: 4px 0; }
+
+.stars-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.star { color: var(--gold); font-size: 12px; }
+.star-gray { color: var(--gray2); font-size: 12px; }
+
+/* Back button header */
+.screen-nav {
+  display: flex;
+  align-items: center;
+  padding: 8px 16px 12px;
+  gap: 12px;
+}
+.back-btn {
+  width: 36px; height: 36px;
+  border-radius: 50%;
+  background: var(--card2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+.screen-nav-title { font-size: 17px; font-weight: 700; }
+
+/* Toast notification */
+#toast {
+  position: absolute;
+  top: 60px;
+  left: 50%;
+  transform: translateX(-50%) translateY(-20px);
+  background: var(--card3);
+  border: 1px solid rgba(201,168,76,0.3);
+  color: var(--white);
+  padding: 12px 20px;
+  border-radius: 100px;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  z-index: 9999;
+  opacity: 0;
+  transition: all 0.3s ease;
+  pointer-events: none;
+  max-width: 90%;
+  text-align: center;
+}
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* ===========================
+   ONBOARDING SCREEN
+=========================== */
+#screen-onboarding .ob-bg {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 80% 50% at 50% 0%, rgba(201,168,76,0.2) 0%, transparent 60%),
+    radial-gradient(ellipse 60% 40% at 80% 90%, rgba(201,168,76,0.08) 0%, transparent 50%);
+}
+
+#screen-onboarding .ob-content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
+  padding: 60px 32px 48px;
+  text-align: center;
+}
+
+.ob-logo {
+  font-size: 68px;
+  font-weight: 900;
+  letter-spacing: -0.04em;
+  line-height: 1;
+  margin-bottom: 12px;
+}
+
+.ob-tagline {
+  font-size: 15px;
+  color: var(--gray);
+  margin-bottom: 48px;
+  letter-spacing: 0.04em;
+}
+
+.ob-features {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  margin-bottom: 48px;
+}
+
+.ob-feature {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.06);
+  border-radius: 18px;
+  padding: 16px 20px;
+  text-align: left;
+}
+
+.ob-feature-icon {
+  width: 44px; height: 44px;
+  border-radius: 12px;
+  background: rgba(201,168,76,0.1);
+  border: 1px solid rgba(201,168,76,0.2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  flex-shrink: 0;
+}
+
+.ob-feature-text h4 { font-size: 14px; font-weight: 600; margin-bottom: 2px; }
+.ob-feature-text p { font-size: 12px; color: var(--gray); }
+
+.ob-actions { width: 100%; display: flex; flex-direction: column; gap: 10px; }
+
+/* ===========================
+   LOGIN / REGISTER
+=========================== */
+.auth-screen {
+  padding: 80px 24px 40px;
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.auth-logo {
+  font-size: 36px;
+  font-weight: 900;
+  letter-spacing: -0.03em;
+  margin-bottom: 8px;
+}
+
+.auth-subtitle { font-size: 15px; color: var(--gray); margin-bottom: 40px; }
+
+.form-group { margin-bottom: 16px; }
+
+.form-label { font-size: 12px; font-weight: 600; color: var(--gray); margin-bottom: 8px; display: block; text-transform: uppercase; letter-spacing: 0.06em; }
+
+.form-input {
+  width: 100%;
+  background: var(--card);
+  border: 1px solid rgba(255,255,255,0.07);
+  border-radius: 14px;
+  padding: 14px 16px;
+  color: var(--white);
+  font-size: 15px;
+  font-family: inherit;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.form-input:focus { border-color: rgba(201,168,76,0.5); }
+.form-input::placeholder { color: var(--gray2); }
+
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+
+.role-selector {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+
+.role-btn {
+  padding: 16px 12px;
+  border-radius: 16px;
+  background: var(--card);
+  border: 1.5px solid rgba(255,255,255,0.07);
+  cursor: pointer;
+  text-align: center;
+  transition: all 0.2s;
+}
+.role-btn.selected {
+  border-color: var(--gold);
+  background: rgba(201,168,76,0.08);
+}
+.role-btn .role-emoji { font-size: 28px; display: block; margin-bottom: 8px; }
+.role-btn .role-name { font-size: 13px; font-weight: 600; }
+.role-btn .role-desc { font-size: 11px; color: var(--gray); margin-top: 2px; }
+
+.auth-switch { text-align: center; margin-top: 20px; font-size: 13px; color: var(--gray); }
+.auth-switch span { color: var(--gold); font-weight: 600; cursor: pointer; }
+
+/* ===========================
+   HOME SCREEN (CLIENT)
+=========================== */
+.home-header {
+  padding: 8px 20px 16px;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+.home-greeting { font-size: 13px; color: var(--gray); }
+.home-name { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+.home-location {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  color: var(--gold);
+  margin-top: 4px;
+  cursor: pointer;
+}
+
+.notif-btn {
+  width: 44px; height: 44px;
+  border-radius: 50%;
+  background: var(--card);
+  border: 1px solid rgba(255,255,255,0.07);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  cursor: pointer;
+  position: relative;
+}
+.notif-dot {
+  position: absolute;
+  top: 8px; right: 8px;
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--red);
+  border: 2px solid var(--dark);
+}
+
+.search-container {
+  padding: 0 20px 16px;
+}
+.search-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--card);
+  border: 1px solid rgba(255,255,255,0.07);
+  border-radius: 16px;
+  padding: 13px 16px;
+}
+.search-icon { font-size: 16px; color: var(--gray); }
+.search-input {
+  flex: 1;
+  background: none;
+  border: none;
+  outline: none;
+  color: var(--white);
+  font-size: 15px;
+  font-family: inherit;
+}
+.search-input::placeholder { color: var(--gray2); }
+.filter-btn {
+  width: 32px; height: 32px;
+  border-radius: 10px;
+  background: rgba(201,168,76,0.15);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+/* Categories scroll */
+.categories-scroll {
+  display: flex;
+  gap: 8px;
+  padding: 0 20px 20px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.categories-scroll::-webkit-scrollbar { display: none; }
+
+.cat-chip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  flex-shrink: 0;
+  cursor: pointer;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: var(--card);
+  border: 1.5px solid rgba(255,255,255,0.05);
+  transition: all 0.2s;
+  min-width: 70px;
+}
+.cat-chip.active {
+  border-color: var(--gold);
+  background: rgba(201,168,76,0.08);
+}
+.cat-chip:active { transform: scale(0.95); }
+.cat-emoji { font-size: 22px; }
+.cat-name { font-size: 11px; font-weight: 500; color: var(--gray); }
+.cat-chip.active .cat-name { color: var(--gold); }
+
+/* Banner promo */
+.promo-banner {
+  margin: 0 20px 24px;
+  background: linear-gradient(135deg, #1a1200, #2a1e00);
+  border: 1px solid rgba(201,168,76,0.25);
+  border-radius: 20px;
+  padding: 20px;
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+}
+.promo-banner::before {
+  content: '';
+  position: absolute;
+  top: -30px; right: -30px;
+  width: 120px; height: 120px;
+  background: radial-gradient(circle, rgba(201,168,76,0.2), transparent 70%);
+}
+.promo-tag { font-size: 10px; color: var(--gold); font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 6px; }
+.promo-title { font-size: 18px; font-weight: 800; margin-bottom: 4px; letter-spacing: -0.02em; }
+.promo-desc { font-size: 12px; color: var(--gray); }
+.promo-emoji { position: absolute; right: 20px; top: 50%; transform: translateY(-50%); font-size: 40px; }
+
+/* Barber card horizontal */
+.barbers-scroll {
+  display: flex;
+  gap: 12px;
+  padding: 0 20px 24px;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.barbers-scroll::-webkit-scrollbar { display: none; }
+
+.barber-card-h {
+  flex-shrink: 0;
+  width: 160px;
+  background: var(--card);
+  border-radius: 20px;
+  overflow: hidden;
+  border: 1px solid rgba(255,255,255,0.05);
+  cursor: pointer;
+  transition: transform 0.2s;
+}
+.barber-card-h:active { transform: scale(0.97); }
+
+.barber-card-img {
+  width: 100%;
+  height: 100px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 48px;
+  position: relative;
+}
+.barber-card-img.g1 { background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); }
+.barber-card-img.g2 { background: linear-gradient(135deg, #1a2e1a 0%, #162116 100%); }
+.barber-card-img.g3 { background: linear-gradient(135deg, #2e1a2e 0%, #211621 100%); }
+.barber-card-img.g4 { background: linear-gradient(135deg, #2e2a1a 0%, #211e16 100%); }
+.barber-card-img.g5 { background: linear-gradient(135deg, #1a2e2e 0%, #162121 100%); }
+
+.bc-badge {
+  position: absolute;
+  top: 8px; left: 8px;
+  background: var(--gold);
+  color: var(--black);
+  font-size: 9px;
+  font-weight: 700;
+  padding: 3px 8px;
+  border-radius: 100px;
+}
+.bc-fav {
+  position: absolute;
+  top: 8px; right: 8px;
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  background: rgba(0,0,0,0.4);
+  backdrop-filter: blur(10px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  cursor: pointer;
+}
+.bc-avail {
+  position: absolute;
+  bottom: 8px; right: 8px;
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  background: var(--green);
+  border: 2px solid var(--card);
+  box-shadow: 0 0 6px rgba(48,209,88,0.6);
+}
+
+.barber-card-info {
+  padding: 12px;
+}
+.bc-name { font-size: 14px; font-weight: 700; margin-bottom: 2px; }
+.bc-specialty { font-size: 11px; color: var(--gray); margin-bottom: 6px; }
+.bc-meta { display: flex; align-items: center; justify-content: space-between; }
+.bc-rating { display: flex; align-items: center; gap: 3px; font-size: 12px; font-weight: 600; }
+.bc-rating .star { font-size: 11px; }
+.bc-price { font-size: 13px; font-weight: 700; color: var(--gold); }
+.bc-dist { font-size: 10px; color: var(--gray2); margin-top: 3px; }
+
+/* Barber card vertical (list) */
+.barber-card-v {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 20px;
+  cursor: pointer;
+  transition: background 0.15s;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+}
+.barber-card-v:active { background: rgba(255,255,255,0.02); }
+
+.bc-v-avatar {
+  width: 60px; height: 60px;
+  border-radius: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 26px;
+  flex-shrink: 0;
+  position: relative;
+}
+
+.bc-v-info { flex: 1 }
+.bc-v-name { font-size: 15px; font-weight: 700; margin-bottom: 3px; }
+.bc-v-tags { display: flex; gap: 6px; margin-bottom: 6px; flex-wrap: wrap; }
+.bc-v-meta { display: flex; align-items: center; gap: 12px; }
+.bc-v-rating { display: flex; align-items: center; gap: 3px; font-size: 12px; font-weight: 600; }
+.bc-v-price { font-size: 14px; font-weight: 800; color: var(--gold); }
+.bc-v-dist { font-size: 11px; color: var(--gray); }
+
+/* Map preview */
+.map-preview {
+  margin: 0 20px 24px;
+  height: 140px;
+  border-radius: 20px;
+  background: var(--card);
+  border: 1px solid rgba(255,255,255,0.05);
+  overflow: hidden;
+  position: relative;
+  cursor: pointer;
+}
+.map-bg {
+  width: 100%;
+  height: 100%;
+  background:
+    linear-gradient(rgba(26,26,26,0) 0%, rgba(26,26,26,0.8) 100%),
+    repeating-linear-gradient(0deg, rgba(255,255,255,0.02) 0px, rgba(255,255,255,0.02) 1px, transparent 1px, transparent 40px),
+    repeating-linear-gradient(90deg, rgba(255,255,255,0.02) 0px, rgba(255,255,255,0.02) 1px, transparent 1px, transparent 40px),
+    #1a1a1a;
+  display: flex;
+  align-items: flex-end;
+  padding: 16px;
+}
+.map-pins {
+  position: absolute;
+  inset: 0;
+}
+.map-pin {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  cursor: pointer;
+}
+.map-pin-bubble {
+  background: var(--gold);
+  color: var(--black);
+  font-size: 10px;
+  font-weight: 800;
+  padding: 4px 8px;
+  border-radius: 100px;
+  white-space: nowrap;
+}
+.map-pin::after {
+  content: '';
+  width: 8px; height: 8px;
+  background: var(--gold);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  margin-top: -1px;
+}
+.map-open-btn {
+  background: rgba(10,10,10,0.8);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255,255,255,0.1);
+  color: var(--white);
+  font-size: 12px;
+  font-weight: 600;
+  padding: 8px 16px;
+  border-radius: 100px;
+  cursor: pointer;
+}
+
+/* ===========================
+   SEARCH SCREEN
+=========================== */
+.search-screen-header {
+  padding: 8px 20px 16px;
+}
+.search-screen-title { font-size: 28px; font-weight: 800; letter-spacing: -0.03em; margin-bottom: 16px; }
+
+.filter-row {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding-bottom: 4px;
+}
+.filter-row::-webkit-scrollbar { display: none; }
+.filter-chip {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border-radius: 100px;
+  background: var(--card);
+  border: 1px solid rgba(255,255,255,0.07);
+  font-size: 12px;
+  font-weight: 500;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.15s;
+  flex-shrink: 0;
+}
+.filter-chip.active {
+  background: rgba(201,168,76,0.12);
+  border-color: rgba(201,168,76,0.4);
+  color: var(--gold);
+}
+
+/* Sort bar */
+.sort-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 20px;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+}
+.results-count { font-size: 13px; color: var(--gray); }
+.sort-btn { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--gold); font-weight: 600; cursor: pointer; }
+
+/* ===========================
+   BARBER PROFILE
+=========================== */
+.barber-profile-hero {
+  height: 220px;
+  position: relative;
+  overflow: hidden;
+}
+.bp-hero-bg {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 100px;
+}
+.bp-hero-gradient {
+  position: absolute;
+  bottom: 0; left: 0; right: 0;
+  height: 100px;
+  background: linear-gradient(transparent, var(--black));
+}
+.bp-actions-top {
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  padding: 60px 16px 0;
+  display: flex;
+  justify-content: space-between;
+}
+.bp-action-btn {
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  background: rgba(0,0,0,0.4);
+  backdrop-filter: blur(10px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  cursor: pointer;
+  border: 1px solid rgba(255,255,255,0.1);
+}
+.bp-actions-top .right { display: flex; gap: 8px; }
+
+.barber-profile-info {
+  padding: 0 20px 20px;
+  margin-top: -20px;
+  position: relative;
+}
+.bp-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  margin-bottom: 12px;
+}
+.bp-name { font-size: 24px; font-weight: 900; letter-spacing: -0.03em; }
+.bp-specialty { font-size: 14px; color: var(--gray); margin-top: 3px; }
+.bp-rating-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+
+.bp-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 10px;
+  margin: 16px 0;
+}
+.bp-stat {
+  background: var(--card);
+  border-radius: 14px;
+  padding: 14px;
+  text-align: center;
+  border: 1px solid rgba(255,255,255,0.05);
+}
+.bp-stat-val { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+.bp-stat-label { font-size: 10px; color: var(--gray); margin-top: 2px; }
+
+.bp-section { margin-bottom: 24px; }
+.bp-section-title { font-size: 16px; font-weight: 700; margin-bottom: 12px; }
+
+/* Services list */
+.service-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px;
+  background: var(--card);
+  border-radius: 14px;
+  margin-bottom: 8px;
+  cursor: pointer;
+  transition: border-color 0.2s;
+  border: 1.5px solid rgba(255,255,255,0.04);
+}
+.service-item.selected { border-color: var(--gold); background: rgba(201,168,76,0.05); }
+.service-item:active { transform: scale(0.99); }
+.si-left { display: flex; align-items: center; gap: 12px; }
+.si-icon {
+  width: 40px; height: 40px;
+  border-radius: 12px;
+  background: rgba(201,168,76,0.1);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+}
+.si-name { font-size: 14px; font-weight: 600; }
+.si-duration { font-size: 12px; color: var(--gray); margin-top: 2px; }
+.si-price { font-size: 16px; font-weight: 800; color: var(--gold); }
+
+/* Portfolio grid */
+.portfolio-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 3px;
+  border-radius: 16px;
+  overflow: hidden;
+}
+.portfolio-item {
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 32px;
+  cursor: pointer;
+  transition: opacity 0.15s;
+}
+.portfolio-item:active { opacity: 0.7; }
+.pi-1 { background: linear-gradient(135deg, #1c1c2e, #2c2c4e); }
+.pi-2 { background: linear-gradient(135deg, #1c2e1c, #2c4e2c); }
+.pi-3 { background: linear-gradient(135deg, #2e1c1c, #4e2c2c); }
+.pi-4 { background: linear-gradient(135deg, #2e2c1c, #4e4c2c); }
+.pi-5 { background: linear-gradient(135deg, #1c2e2e, #2c4e4e); }
+.pi-6 { background: linear-gradient(135deg, #2c1c2e, #4c2c4e); }
+
+/* Reviews */
+.review-item {
+  background: var(--card);
+  border-radius: 16px;
+  padding: 16px;
+  margin-bottom: 10px;
+  border: 1px solid rgba(255,255,255,0.04);
+}
+.ri-header { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.ri-avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--card2); display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; }
+.ri-name { font-size: 13px; font-weight: 600; }
+.ri-date { font-size: 11px; color: var(--gray); }
+.ri-text { font-size: 13px; color: rgba(255,255,255,0.75); line-height: 1.5; }
+
+/* Sticky book button */
+.sticky-book {
+  position: absolute;
+  bottom: var(--nav-h);
+  left: 0; right: 0;
+  padding: 12px 20px;
+  background: linear-gradient(transparent, var(--black) 20%);
+  z-index: 100;
+}
+
+/* ===========================
+   BOOKING SCREEN
+=========================== */
+.booking-screen {
+  padding: 20px;
+}
+
+.booking-barber-mini {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: var(--card);
+  border-radius: 18px;
+  padding: 16px;
+  margin-bottom: 24px;
+  border: 1px solid rgba(255,255,255,0.05);
+}
+.booking-barber-mini .av { width: 50px; height: 50px; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 24px; background: var(--card2); flex-shrink: 0; }
+.bbm-name { font-size: 16px; font-weight: 700; }
+.bbm-service { font-size: 12px; color: var(--gold); font-weight: 500; margin-top: 2px; }
+
+/* Date picker */
+.date-picker {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  margin-bottom: 24px;
+}
+.date-picker::-webkit-scrollbar { display: none; }
+.date-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--card);
+  border: 1.5px solid rgba(255,255,255,0.05);
+  cursor: pointer;
+  transition: all 0.2s;
+  flex-shrink: 0;
+  min-width: 56px;
+}
+.date-item.active { background: var(--gold); border-color: var(--gold); }
+.date-item.active .date-day, .date-item.active .date-num { color: var(--black); }
+.date-day { font-size: 10px; color: var(--gray); font-weight: 500; text-transform: uppercase; }
+.date-num { font-size: 18px; font-weight: 800; letter-spacing: -0.02em; }
+.date-dot { width: 4px; height: 4px; border-radius: 50%; background: var(--green); }
+
+/* Time slots */
+.time-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin-bottom: 24px;
+}
+.time-slot {
+  padding: 12px 8px;
+  border-radius: 12px;
+  background: var(--card);
+  border: 1.5px solid rgba(255,255,255,0.05);
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.time-slot.active { background: rgba(201,168,76,0.12); border-color: var(--gold); color: var(--gold); }
+.time-slot.unavail { opacity: 0.3; cursor: not-allowed; text-decoration: line-through; }
+
+/* Booking summary */
+.booking-summary {
+  background: var(--card);
+  border-radius: 20px;
+  padding: 20px;
+  border: 1px solid rgba(255,255,255,0.05);
+  margin-bottom: 20px;
+}
+.bs-title { font-size: 15px; font-weight: 700; margin-bottom: 14px; }
+.bs-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 13px;
+  margin-bottom: 10px;
+  color: rgba(255,255,255,0.75);
+}
+.bs-row span:last-child { font-weight: 600; color: var(--white); }
+.bs-total {
+  display: flex;
+  justify-content: space-between;
+  font-size: 16px;
+  font-weight: 800;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255,255,255,0.06);
+  margin-top: 4px;
+}
+.bs-total span:last-child { color: var(--gold); }
+
+/* Payment method */
+.payment-methods {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+.payment-method {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: var(--card);
+  border-radius: 16px;
+  padding: 14px 16px;
+  border: 1.5px solid rgba(255,255,255,0.05);
+  cursor: pointer;
+  transition: border-color 0.2s;
+}
+.payment-method.selected { border-color: var(--gold); }
+.pm-icon { font-size: 24px; }
+.pm-name { font-size: 14px; font-weight: 600; flex: 1; }
+.pm-selected { width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid rgba(255,255,255,0.2); display: flex; align-items: center; justify-content: center; }
+.pm-selected.on { background: var(--gold); border-color: var(--gold); color: var(--black); font-size: 10px; font-weight: 700; }
+
+/* ===========================
+   CONFIRMATION SCREEN
+=========================== */
+.confirmation-screen {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 32px;
+  text-align: center;
+  height: 100%;
+}
+.conf-check {
+  width: 80px; height: 80px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--gold-light), var(--gold));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 36px;
+  margin-bottom: 24px;
+  animation: popIn 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+@keyframes popIn {
+  from { transform: scale(0); opacity: 0; }
+  to { transform: scale(1); opacity: 1; }
+}
+.conf-title { font-size: 26px; font-weight: 900; letter-spacing: -0.03em; margin-bottom: 8px; }
+.conf-sub { font-size: 14px; color: var(--gray); margin-bottom: 32px; line-height: 1.6; }
+.conf-details {
+  background: var(--card);
+  border-radius: 20px;
+  padding: 20px;
+  width: 100%;
+  margin-bottom: 24px;
+  border: 1px solid rgba(255,255,255,0.05);
+  text-align: left;
+}
+.cd-row { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 12px; }
+.cd-row:last-child { margin-bottom: 0; }
+.cd-row .label { color: var(--gray); }
+.cd-row .val { font-weight: 600; }
+
+/* ===========================
+   MESSAGES SCREEN
+=========================== */
+.messages-header {
+  padding: 8px 20px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.messages-title { font-size: 28px; font-weight: 800; letter-spacing: -0.03em; }
+
+.conversation-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 20px;
+  cursor: pointer;
+  transition: background 0.15s;
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+  position: relative;
+}
+.conversation-item:active { background: rgba(255,255,255,0.02); }
+.ci-avatar { position: relative; flex-shrink: 0; }
+.ci-avatar .av { width: 52px; height: 52px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 22px; }
+.ci-online {
+  position: absolute;
+  bottom: 2px; right: 2px;
+  width: 12px; height: 12px;
+  border-radius: 50%;
+  background: var(--green);
+  border: 2px solid var(--black);
+}
+.ci-info { flex: 1; min-width: 0; }
+.ci-name { font-size: 15px; font-weight: 700; margin-bottom: 3px; }
+.ci-preview { font-size: 13px; color: var(--gray); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ci-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; flex-shrink: 0; }
+.ci-time { font-size: 11px; color: var(--gray); }
+.ci-unread {
+  width: 20px; height: 20px;
+  border-radius: 50%;
+  background: var(--gold);
+  color: var(--black);
+  font-size: 11px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Chat screen */
+.chat-header {
+  padding: 8px 16px 12px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+}
+.chat-header .av { width: 40px; height: 40px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 20px; background: var(--card2); }
+.ch-info { flex: 1; }
+.ch-name { font-size: 15px; font-weight: 700; }
+.ch-status { font-size: 11px; color: var(--green); }
+.chat-actions { display: flex; gap: 8px; }
+.chat-action-btn { width: 36px; height: 36px; border-radius: 50%; background: var(--card2); display: flex; align-items: center; justify-content: center; font-size: 16px; cursor: pointer; }
+
+.messages-list {
+  flex: 1;
+  padding: 16px;
+  overflow-y: auto;
+  scrollbar-width: none;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.messages-list::-webkit-scrollbar { display: none; }
+
+.msg { display: flex; gap: 8px; max-width: 85%; }
+.msg.sent { margin-left: auto; flex-direction: row-reverse; }
+.msg-av { width: 28px; height: 28px; border-radius: 50%; background: var(--card2); display: flex; align-items: center; justify-content: center; font-size: 12px; flex-shrink: 0; align-self: flex-end; }
+.msg-bubble {
+  background: var(--card2);
+  padding: 10px 14px;
+  border-radius: 18px;
+  font-size: 14px;
+  line-height: 1.4;
+  max-width: 100%;
+}
+.msg.sent .msg-bubble { background: var(--gold); color: var(--black); font-weight: 500; }
+.msg-time { font-size: 10px; color: var(--gray); margin-top: 4px; text-align: right; }
+.msg.sent .msg-time { color: rgba(0,0,0,0.5); }
+
+.chat-input-row {
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-top: 1px solid rgba(255,255,255,0.05);
+  padding-bottom: 20px;
+}
+.chat-input {
+  flex: 1;
+  background: var(--card);
+  border: 1px solid rgba(255,255,255,0.07);
+  border-radius: 100px;
+  padding: 12px 16px;
+  color: var(--white);
+  font-size: 14px;
+  font-family: inherit;
+  outline: none;
+}
+.send-btn {
+  width: 44px; height: 44px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--gold-light), var(--gold));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 18px;
+  cursor: pointer;
+  border: none;
+  flex-shrink: 0;
+}
+
+/* ===========================
+   PROFILE / ACCOUNT
+=========================== */
+.profile-header {
+  padding: 20px 20px 24px;
+  text-align: center;
+  position: relative;
+}
+.profile-avatar-wrap {
+  width: 88px; height: 88px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, var(--gold-light), var(--gold-dark));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 40px;
+  margin: 0 auto 14px;
+  position: relative;
+  box-shadow: 0 0 30px rgba(201,168,76,0.3);
+}
+.profile-edit-badge {
+  position: absolute;
+  bottom: 0; right: 0;
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  background: var(--card);
+  border: 2px solid var(--dark);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  cursor: pointer;
+}
+.profile-username { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; margin-bottom: 4px; }
+.profile-email { font-size: 13px; color: var(--gray); margin-bottom: 16px; }
+.profile-badges { display: flex; align-items: center; justify-content: center; gap: 8px; }
+
+.profile-stats {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1px;
+  background: rgba(255,255,255,0.04);
+  border-radius: 20px;
+  overflow: hidden;
+  margin: 0 20px 24px;
+  border: 1px solid rgba(255,255,255,0.05);
+}
+.ps-item {
+  background: var(--card);
+  padding: 16px 8px;
+  text-align: center;
+}
+.ps-val { font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+.ps-label { font-size: 10px; color: var(--gray); margin-top: 2px; }
+
+.menu-section { margin: 0 20px 20px; }
+.menu-section-title { font-size: 11px; font-weight: 700; color: var(--gray); text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 10px; padding: 0 4px; }
+
+.menu-item {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+  background: var(--card);
+  border-bottom: 1px solid rgba(255,255,255,0.04);
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.menu-item:first-of-type { border-radius: 16px 16px 0 0; }
+.menu-item:last-of-type { border-radius: 0 0 16px 16px; border-bottom: none; }
+.menu-item:only-child { border-radius: 16px; }
+.menu-item:active { background: var(--card2); }
+.mi-icon {
+  width: 36px; height: 36px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+.mi-icon.gold { background: rgba(201,168,76,0.15); }
+.mi-icon.blue { background: rgba(10,132,255,0.15); }
+.mi-icon.green { background: rgba(48,209,88,0.15); }
+.mi-icon.red { background: rgba(255,69,58,0.15); }
+.mi-icon.purple { background: rgba(191,90,242,0.15); }
+.mi-label { font-size: 14px; font-weight: 500; flex: 1; }
+.mi-arrow { color: var(--gray2); font-size: 14px; }
+.mi-badge { background: var(--gold); color: var(--black); font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 100px; }
+
+/* Subscription card */
+.subscription-card {
+  margin: 0 20px 20px;
+  background: linear-gradient(135deg, #1a1400, #2a2000);
+  border: 1px solid rgba(201,168,76,0.3);
+  border-radius: 20px;
+  padding: 20px;
+  position: relative;
+  overflow: hidden;
+  cursor: pointer;
+}
+.subscription-card::after {
+  content: '';
+  position: absolute;
+  top: -30px; right: -30px;
+  width: 120px; height: 120px;
+  background: radial-gradient(circle, rgba(201,168,76,0.15), transparent 70%);
+}
+.sub-plan { font-size: 10px; color: var(--gold); font-weight: 700; text-transform: uppercase; letter-spacing: 0.1em; margin-bottom: 4px; }
+.sub-name { font-size: 18px; font-weight: 800; margin-bottom: 2px; }
+.sub-desc { font-size: 12px; color: var(--gray); }
+.sub-upgrade { position: absolute; right: 20px; top: 50%; transform: translateY(-50%); }
+
+/* ===========================
+   PRO DASHBOARD
+=========================== */
+.dashboard-header {
+  padding: 8px 20px 20px;
+}
+.dash-greeting { font-size: 13px; color: var(--gray); }
+.dash-name { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+
+.revenue-card {
+  margin: 0 20px 20px;
+  background: linear-gradient(135deg, #1a1200, #2a1e00);
+  border: 1px solid rgba(201,168,76,0.25);
+  border-radius: 24px;
+  padding: 24px;
+  position: relative;
+  overflow: hidden;
+}
+.revenue-card::before {
+  content: '';
+  position: absolute;
+  top: 0; right: 0;
+  width: 200px; height: 200px;
+  background: radial-gradient(circle, rgba(201,168,76,0.1), transparent 70%);
+}
+.rc-label { font-size: 12px; color: var(--gold); font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; margin-bottom: 8px; }
+.rc-amount { font-size: 40px; font-weight: 900; letter-spacing: -0.04em; margin-bottom: 6px; }
+.rc-change { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+.rc-up { color: var(--green); font-weight: 600; }
+.rc-period { color: var(--gray); }
+.rc-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 20px; }
+.rc-stat { text-align: center; }
+.rc-stat-val { font-size: 18px; font-weight: 800; }
+.rc-stat-label { font-size: 10px; color: var(--gold); opacity: 0.7; margin-top: 2px; }
+
+/* Chart bars */
+.chart-container {
+  background: var(--card);
+  border-radius: 20px;
+  padding: 20px;
+  margin: 0 20px 20px;
+  border: 1px solid rgba(255,255,255,0.05);
+}
+.chart-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+.chart-title { font-size: 15px; font-weight: 700; }
+.chart-legend { display: flex; gap: 12px; }
+.chart-legend-item { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--gray); }
+.chart-legend-dot { width: 8px; height: 8px; border-radius: 50%; }
+.bars { display: flex; align-items: flex-end; gap: 6px; height: 100px; }
+.bar-group { display: flex; flex-direction: column; align-items: center; flex: 1; gap: 4px; }
+.bar { width: 100%; border-radius: 4px 4px 0 0; transition: height 0.5s ease; }
+.bar-gold { background: linear-gradient(180deg, var(--gold-light), var(--gold)); }
+.bar-dim { background: rgba(201,168,76,0.2); }
+.bar-label { font-size: 9px; color: var(--gray); }
+
+/* Appointments today */
+.appt-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 14px 16px;
+  background: var(--card);
+  border-radius: 16px;
+  margin-bottom: 8px;
+  border: 1px solid rgba(255,255,255,0.04);
+  cursor: pointer;
+}
+.appt-time-block {
+  background: rgba(201,168,76,0.1);
+  border-radius: 10px;
+  padding: 8px 10px;
+  text-align: center;
+  flex-shrink: 0;
+  min-width: 52px;
+}
+.appt-time { font-size: 14px; font-weight: 800; color: var(--gold); }
+.appt-am { font-size: 10px; color: var(--gold); opacity: 0.7; }
+.appt-info { flex: 1; }
+.appt-client { font-size: 14px; font-weight: 700; margin-bottom: 2px; }
+.appt-service { font-size: 12px; color: var(--gray); }
+.appt-price { font-size: 15px; font-weight: 800; color: var(--gold); }
+
+/* ===========================
+   ANIMATIONS
+=========================== */
+.screen { animation: screenIn 0.3s ease forwards; }
+@keyframes screenIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: translateX(0); } }
+
+.slide-up { animation: slideUp 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); }
+@keyframes slideUp { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: translateY(0); } }
+
+/* ===========================
+   RESPONSIVE (DESKTOP)
+=========================== */
+@media (max-height: 860px) {
+  .phone-frame { height: 760px; }
+}
+@media (max-height: 780px) {
+  .phone-frame { height: 680px; width: 340px; }
+}
+
+/* ===========================
+   MISC
+=========================== */
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 60px 32px;
+  text-align: center;
+  color: var(--gray);
+}
+.empty-emoji { font-size: 48px; margin-bottom: 16px; }
+.empty-text { font-size: 15px; font-weight: 600; margin-bottom: 6px; color: var(--white); }
+.empty-sub { font-size: 13px; }
+
+/* Tip slider */
+.tip-section { margin-bottom: 20px; }
+.tip-title { font-size: 14px; font-weight: 600; margin-bottom: 10px; }
+.tip-options { display: flex; gap: 8px; }
+.tip-opt {
+  flex: 1;
+  padding: 10px;
+  border-radius: 12px;
+  background: var(--card);
+  border: 1.5px solid rgba(255,255,255,0.05);
+  text-align: center;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.tip-opt.active { border-color: var(--gold); color: var(--gold); background: rgba(201,168,76,0.08); }
+
+/* Cancellation notice */
+.cancel-notice {
+  display: flex;
+  gap: 10px;
+  padding: 12px 14px;
+  background: rgba(255,159,10,0.08);
+  border: 1px solid rgba(255,159,10,0.2);
+  border-radius: 12px;
+  margin-bottom: 16px;
+  font-size: 12px;
+  color: var(--orange);
+  line-height: 1.4;
+}
+
+</style>
+</head>
+<body>
+<div id="app-shell">
+  <div class="phone-frame">
+    <!-- Dynamic Island -->
+    <div class="dynamic-island">
+      <div class="di-camera"></div>
+      <div class="di-sensor"></div>
+    </div>
+    <!-- Status bar -->
+    <div class="status-bar">
+      <div class="status-time" id="status-time">9:41</div>
+      <div class="status-icons">
+        <svg viewBox="0 0 17 12"><path d="M1 4.5C3.5 2 6.5.75 8.5.75S13.5 2 16 4.5M3.5 7C5 5.5 6.75 4.75 8.5 4.75S12 5.5 13.5 7M6 9.5c.75-.75 1.5-1.25 2.5-1.25s1.75.5 2.5 1.25"/><circle cx="8.5" cy="11.25" r="1"/></svg>
+        <svg viewBox="0 0 25 12"><path d="M1 4h4v8H1zM7 2h4v10H7zM13 0h4v12h-4zM19 .5h4v11h-4z"/></svg>
+        <svg viewBox="0 0 25 12"><rect x="0.5" y="0.5" width="21" height="11" rx="3.5" stroke="white" stroke-opacity="0.35" fill="none"/><rect x="2" y="2" width="16" height="8" rx="2" fill="white"/><path d="M23 4v4c1.1-.5 1.1-3.5 0-4z" fill="white" fill-opacity="0.4"/></svg>
+      </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast"></div>
+
+    <!-- SCREENS -->
+    <div id="screens">
+
+      <!-- =================== ONBOARDING =================== -->
+      <div class="screen active" id="screen-onboarding">
+        <div class="ob-bg"></div>
+        <div class="ob-content">
+          <div class="ob-logo"><span class="gold-text">U</span>-Barber</div>
+          <p class="ob-tagline">Votre expert beauté, à portée de main</p>
+          <div class="ob-features">
+            <div class="ob-feature">
+              <div class="ob-feature-icon">📍</div>
+              <div class="ob-feature-text">
+                <h4>Barbers & beauté près de chez vous</h4>
+                <p>Coiffeurs, manucure, cils, maquillage — tout type de pro</p>
+              </div>
+            </div>
+            <div class="ob-feature">
+              <div class="ob-feature-icon">📅</div>
+              <div class="ob-feature-text">
+                <h4>Réservez en quelques secondes</h4>
+                <p>Créneaux en temps réel, confirmations instantanées</p>
+              </div>
+            </div>
+            <div class="ob-feature">
+              <div class="ob-feature-icon">✅</div>
+              <div class="ob-feature-text">
+                <h4>Pros certifiés & vérifiés</h4>
+                <p>Diplômes contrôlés, micro-entreprise validée</p>
+              </div>
+            </div>
+          </div>
+          <div class="ob-actions">
+            <button class="btn btn-gold" onclick="showScreen('screen-register')">Créer un compte</button>
+            <button class="btn btn-dark" onclick="showScreen('screen-login')">J'ai déjà un compte</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- =================== LOGIN =================== -->
+      <div class="screen" id="screen-login">
+        <div class="screen-content" style="padding-bottom:40px;">
+          <div class="auth-screen">
+            <div class="screen-nav" style="padding: 0 0 24px;">
+              <div class="back-btn" onclick="showScreen('screen-onboarding')">←</div>
+            </div>
+            <div class="auth-logo"><span class="gold-text">U</span>-Barber</div>
+            <p class="auth-subtitle">Bon retour parmi nous 👋</p>
+            <div class="form-group">
+              <label class="form-label">Email</label>
+              <input class="form-input" type="email" placeholder="vous@email.com" id="login-email">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Mot de passe</label>
+              <input class="form-input" type="password" placeholder="••••••••" id="login-pass">
+            </div>
+            <div style="text-align:right;margin-bottom:28px;">
+              <span style="font-size:13px;color:var(--gold);cursor:pointer;">Mot de passe oublié ?</span>
+            </div>
+            <button class="btn btn-gold" onclick="doLogin()">Se connecter</button>
+            <div style="display:flex;align-items:center;gap:12px;margin:20px 0;">
+              <div style="flex:1;height:1px;background:rgba(255,255,255,0.07);"></div>
+              <span style="font-size:12px;color:var(--gray);">ou continuer avec</span>
+              <div style="flex:1;height:1px;background:rgba(255,255,255,0.07);"></div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+              <button class="btn btn-dark" onclick="doLogin()" style="font-size:14px;">🍎 Apple</button>
+              <button class="btn btn-dark" onclick="doLogin()" style="font-size:14px;">🌐 Google</button>
+            </div>
+            <p class="auth-switch">Pas de compte ? <span onclick="showScreen('screen-register')">S'inscrire</span></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- =================== REGISTER =================== -->
+      <div class="screen" id="screen-register">
+        <div class="screen-content" style="padding-bottom:40px;">
+          <div class="auth-screen" style="padding-top:60px;">
+            <div class="screen-nav" style="padding: 0 0 24px;">
+              <div class="back-btn" onclick="showScreen('screen-onboarding')">←</div>
+            </div>
+            <div class="auth-logo" style="font-size:28px;"><span class="gold-text">U</span>-Barber</div>
+            <p class="auth-subtitle">Créez votre compte</p>
+            <label class="form-label" style="margin-bottom:10px;">Je suis…</label>
+            <div class="role-selector">
+              <div class="role-btn selected" id="role-client" onclick="selectRole('client')">
+                <span class="role-emoji">✂️</span>
+                <div class="role-name">Client</div>
+                <div class="role-desc">Je cherche un pro</div>
+              </div>
+              <div class="role-btn" id="role-pro" onclick="selectRole('pro')">
+                <span class="role-emoji">🏆</span>
+                <div class="role-name">Professionnel</div>
+                <div class="role-desc">Je propose mes services</div>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Prénom</label>
+                <input class="form-input" placeholder="Thomas">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Nom</label>
+                <input class="form-input" placeholder="Dubois">
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Email</label>
+              <input class="form-input" type="email" placeholder="vous@email.com">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Téléphone</label>
+              <input class="form-input" type="tel" placeholder="+33 6 00 00 00 00">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Mot de passe</label>
+              <input class="form-input" type="password" placeholder="8 caractères minimum">
+            </div>
+            <div style="margin-bottom:20px;">
+              <div style="display:flex;align-items:flex-start;gap:10px;font-size:12px;color:var(--gray);">
+                <span>☑️</span>
+                <span>J'accepte les <span style="color:var(--gold);">CGU</span> et la <span style="color:var(--gold);">Politique de confidentialité</span> de U-Barber</span>
+              </div>
+            </div>
+            <button class="btn btn-gold" onclick="doRegister()">Créer mon compte</button>
+            <p class="auth-switch">Déjà un compte ? <span onclick="showScreen('screen-login')">Se connecter</span></p>
+          </div>
+        </div>
+      </div>
+
+      <!-- =================== HOME =================== -->
+      <div class="screen" id="screen-home">
+        <div class="screen-content">
+          <!-- Header -->
+          <div class="home-header">
+            <div>
+              <div class="home-greeting">Bonjour,</div>
+              <div class="home-name">Thomas 👋</div>
+              <div class="home-location" onclick="toast('📍 Changer de localisation')">📍 Paris 11e · 75011 ›</div>
+            </div>
+            <div style="position:relative;">
+              <div class="notif-btn" onclick="showScreen('screen-notifications')">🔔<div class="notif-dot"></div></div>
+            </div>
+          </div>
+
+          <!-- Search -->
+          <div class="search-container">
+            <div class="search-box" onclick="showScreen('screen-search')">
+              <span class="search-icon">🔍</span>
+              <input class="search-input" placeholder="Barber, coiffeur, manucure…" readonly>
+              <div class="filter-btn">⚙️</div>
+            </div>
+          </div>
+
+          <!-- Categories -->
+          <div class="categories-scroll">
+            <div class="cat-chip active" onclick="filterCat(this)"><span class="cat-emoji">✂️</span><span class="cat-name">Barbers</span></div>
+            <div class="cat-chip" onclick="filterCat(this)"><span class="cat-emoji">💈</span><span class="cat-name">Coiffeurs</span></div>
+            <div class="cat-chip" onclick="filterCat(this)"><span class="cat-emoji">💅</span><span class="cat-name">Manucure</span></div>
+            <div class="cat-chip" onclick="filterCat(this)"><span class="cat-emoji">👁️</span><span class="cat-name">Cils</span></div>
+            <div class="cat-chip" onclick="filterCat(this)"><span class="cat-emoji">💄</span><span class="cat-name">Maquillage</span></div>
+            <div class="cat-chip" onclick="filterCat(this)"><span class="cat-emoji">🚐</span><span class="cat-name">Truck</span></div>
+          </div>
+
+          <!-- Promo Banner -->
+          <div class="promo-banner" onclick="toast('🎉 Offre appliquée !')">
+            <div class="promo-tag">✨ Offre limitée</div>
+            <div class="promo-title">-20% première réservation</div>
+            <div class="promo-desc">Avec le code UBARBER20</div>
+            <div class="promo-emoji">✂️</div>
+          </div>
+
+          <!-- À proximité -->
+          <div class="section-header">
+            <div class="section-title-sm">À proximité</div>
+            <div class="section-link" onclick="showScreen('screen-search')">Voir tout</div>
+          </div>
+          <div class="barbers-scroll">
+            <div class="barber-card-h" onclick="showBarberProfile('malik')">
+              <div class="barber-card-img g1">✂️<div class="bc-badge">PRO</div><div class="bc-fav" onclick="event.stopPropagation();toggleFav(this)">🤍</div><div class="bc-avail"></div></div>
+              <div class="barber-card-info">
+                <div class="bc-name">Malik B.</div>
+                <div class="bc-specialty">Barber · Dégradé</div>
+                <div class="bc-meta"><div class="bc-rating"><span class="star">★</span>4.9 (127)</div><div class="bc-price">25€</div></div>
+                <div class="bc-dist">📍 0.3 km</div>
+              </div>
+            </div>
+            <div class="barber-card-h" onclick="showBarberProfile('sara')">
+              <div class="barber-card-img g2">💅<div class="bc-fav" onclick="event.stopPropagation();toggleFav(this)">🤍</div><div class="bc-avail"></div></div>
+              <div class="barber-card-info">
+                <div class="bc-name">Sara K.</div>
+                <div class="bc-specialty">Manucure · Gel</div>
+                <div class="bc-meta"><div class="bc-rating"><span class="star">★</span>4.8 (89)</div><div class="bc-price">40€</div></div>
+                <div class="bc-dist">📍 0.7 km</div>
+              </div>
+            </div>
+            <div class="barber-card-h" onclick="showBarberProfile('kevin')">
+              <div class="barber-card-img g3">🪒<div class="bc-badge">TOP</div><div class="bc-fav" onclick="event.stopPropagation();toggleFav(this)">❤️</div></div>
+              <div class="barber-card-info">
+                <div class="bc-name">Kevin T.</div>
+                <div class="bc-specialty">Barber · Rasage</div>
+                <div class="bc-meta"><div class="bc-rating"><span class="star">★</span>5.0 (204)</div><div class="bc-price">30€</div></div>
+                <div class="bc-dist">📍 1.1 km</div>
+              </div>
+            </div>
+            <div class="barber-card-h" onclick="showBarberProfile('amira')">
+              <div class="barber-card-img g4">👁️<div class="bc-fav" onclick="event.stopPropagation();toggleFav(this)">🤍</div></div>
+              <div class="barber-card-info">
+                <div class="bc-name">Amira L.</div>
+                <div class="bc-specialty">Cils · Extensions</div>
+                <div class="bc-meta"><div class="bc-rating"><span class="star">★</span>4.7 (56)</div><div class="bc-price">65€</div></div>
+                <div class="bc-dist">📍 1.4 km</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Map Preview -->
+          <div class="section-header">
+            <div class="section-title-sm">Carte</div>
+            <div class="section-link" onclick="showScreen('screen-map')">Ouvrir</div>
+          </div>
+          <div class="map-preview" onclick="showScreen('screen-map')">
+            <div class="map-bg">
+              <div class="map-open-btn">📍 Voir sur la carte →</div>
+            </div>
+            <div class="map-pins">
+              <div class="map-pin" style="top:25%;left:30%"><div class="map-pin-bubble">25€</div></div>
+              <div class="map-pin" style="top:45%;left:60%"><div class="map-pin-bubble">40€</div></div>
+              <div class="map-pin" style="top:20%;left:65%"><div class="map-pin-bubble">30€</div></div>
+            </div>
+          </div>
+
+          <!-- Meilleures notes -->
+          <div class="section-header" style="margin-top:8px;">
+            <div class="section-title-sm">⭐ Meilleures notes</div>
+            <div class="section-link" onclick="showScreen('screen-search')">Tous</div>
+          </div>
+          <div onclick="showBarberProfile('kevin')">
+            <div class="barber-card-v">
+              <div class="bc-v-avatar g3" style="background:linear-gradient(135deg,#2e1a2e,#211621)">🪒<div class="badge-verified">✓</div></div>
+              <div class="bc-v-info">
+                <div class="bc-v-name">Kevin T.</div>
+                <div class="bc-v-tags"><span class="tag tag-gold">Top Barber</span><span class="tag tag-green">Dispo</span></div>
+                <div class="bc-v-meta"><div class="bc-v-rating"><span class="star">★</span>5.0 (204)</div><span class="bc-v-dist">1.1 km</span></div>
+              </div>
+              <div class="bc-v-price">30€</div>
+            </div>
+          </div>
+          <div onclick="showBarberProfile('malik')">
+            <div class="barber-card-v">
+              <div class="bc-v-avatar g1" style="background:linear-gradient(135deg,#1a1a2e,#16213e)">✂️<div class="badge-verified">✓</div></div>
+              <div class="bc-v-info">
+                <div class="bc-v-name">Malik B.</div>
+                <div class="bc-v-tags"><span class="tag tag-blue">Certifié</span><span class="tag tag-green">Dispo</span></div>
+                <div class="bc-v-meta"><div class="bc-v-rating"><span class="star">★</span>4.9 (127)</div><span class="bc-v-dist">0.3 km</span></div>
+              </div>
+              <div class="bc-v-price">25€</div>
+            </div>
+          </div>
+          <div style="height:20px;"></div>
+        </div>
+        <!-- Tab bar -->
+        <div class="tab-bar" id="tab-bar-home">
+          <div class="tab-item active" onclick="setTab('home')"><div class="tab-dot"></div><div class="tab-icon">🏠</div><div class="tab-label">Accueil</div></div>
+          <div class="tab-item" onclick="setTab('search')"><div class="tab-icon">🔍</div><div class="tab-label">Explorer</div></div>
+          <div class="tab-item" onclick="setTab('bookings')"><div class="tab-icon">📅</div><div class="tab-label">Réservations</div></div>
+          <div class="tab-item" onclick="setTab('messages')"><div class="tab-icon">💬</div><div class="tab-label">Messages</div></div>
+          <div class="tab-item" onclick="setTab('profile')"><div class="tab-icon">👤</div><div class="tab-label">Profil</div></div>
+        </div>
+      </div>
+
+      <!-- =================== SEARCH =================== -->
+      <div class="screen" id="screen-search">
+        <div class="screen-content">
+          <div class="search-screen-header">
+            <div class="search-screen-title">Explorer</div>
+            <div class="search-box">
+              <span class="search-icon">🔍</span>
+              <input class="search-input" placeholder="Barber, prénom, spécialité…" id="main-search" oninput="filterSearch(this.value)">
+            </div>
+            <div class="filter-row" style="margin-top:12px;">
+              <div class="filter-chip active" onclick="toggleFilter(this)">🌍 Tous</div>
+              <div class="filter-chip" onclick="toggleFilter(this)">📍 &lt;1 km</div>
+              <div class="filter-chip" onclick="toggleFilter(this)">⭐ Top notés</div>
+              <div class="filter-chip" onclick="toggleFilter(this)">✅ Dispo maintenant</div>
+              <div class="filter-chip" onclick="toggleFilter(this)">💰 -30€</div>
+            </div>
+          </div>
+          <div class="sort-bar">
+            <div class="results-count" id="results-count">12 résultats</div>
+            <div class="sort-btn" onclick="toast('Trier par…')">Trier : Distance ▾</div>
+          </div>
+          <!-- Results list -->
+          <div id="search-results">
+            <div onclick="showBarberProfile('malik')"><div class="barber-card-v"><div class="bc-v-avatar" style="background:linear-gradient(135deg,#1a1a2e,#16213e);border-radius:18px;">✂️<div class="badge-verified">✓</div></div><div class="bc-v-info"><div class="bc-v-name">Malik B.</div><div class="bc-v-tags"><span class="tag tag-gold">Barber</span><span class="tag tag-green">Dispo</span></div><div class="bc-v-meta"><div class="bc-v-rating"><span class="star">★</span>4.9</div><span class="bc-v-dist">0.3 km</span></div></div><div class="bc-v-price">25€</div></div></div>
+            <div onclick="showBarberProfile('sara')"><div class="barber-card-v"><div class="bc-v-avatar" style="background:linear-gradient(135deg,#1a2e1a,#162116);border-radius:18px;">💅<div class="badge-verified">✓</div></div><div class="bc-v-info"><div class="bc-v-name">Sara K.</div><div class="bc-v-tags"><span class="tag tag-purple">Manucure</span><span class="tag tag-green">Dispo</span></div><div class="bc-v-meta"><div class="bc-v-rating"><span class="star">★</span>4.8</div><span class="bc-v-dist">0.7 km</span></div></div><div class="bc-v-price">40€</div></div></div>
+            <div onclick="showBarberProfile('kevin')"><div class="barber-card-v"><div class="bc-v-avatar" style="background:linear-gradient(135deg,#2e1a2e,#211621);border-radius:18px;">🪒<div class="badge-verified">✓</div></div><div class="bc-v-info"><div class="bc-v-name">Kevin T.</div><div class="bc-v-tags"><span class="tag tag-gold">Top Barber</span><span class="tag tag-green">Dispo</span></div><div class="bc-v-meta"><div class="bc-v-rating"><span class="star">★</span>5.0</div><span class="bc-v-dist">1.1 km</span></div></div><div class="bc-v-price">30€</div></div></div>
+            <div onclick="showBarberProfile('amira')"><div class="barber-card-v"><div class="bc-v-avatar" style="background:linear-gradient(135deg,#2e2a1a,#211e16);border-radius:18px;">👁️</div><div class="bc-v-info"><div class="bc-v-name">Amira L.</div><div class="bc-v-tags"><span class="tag tag-blue">Cils</span><span class="tag tag-green">Dispo</span></div><div class="bc-v-meta"><div class="bc-v-rating"><span class="star">★</span>4.7</div><span class="bc-v-dist">1.4 km</span></div></div><div class="bc-v-price">65€</div></div></div>
+            <div onclick="showBarberProfile('malik')"><div class="barber-card-v"><div class="bc-v-avatar" style="background:linear-gradient(135deg,#1a2e2e,#162121);border-radius:18px;">💄</div><div class="bc-v-info"><div class="bc-v-name">Léa M.</div><div class="bc-v-tags"><span class="tag tag-gold">Maquillage</span></div><div class="bc-v-meta"><div class="bc-v-rating"><span class="star">★</span>4.6</div><span class="bc-v-dist">1.8 km</span></div></div><div class="bc-v-price">50€</div></div></div>
+            <div onclick="showBarberProfile('malik')"><div class="barber-card-v"><div class="bc-v-avatar" style="background:linear-gradient(135deg,#2c1c2e,#4c2c4e);border-radius:18px;">🚐</div><div class="bc-v-info"><div class="bc-v-name">Truck by Jamal</div><div class="bc-v-tags"><span class="tag tag-orange" style="background:rgba(255,159,10,0.15);color:var(--orange);">Truck</span><span class="tag tag-green">En route</span></div><div class="bc-v-meta"><div class="bc-v-rating"><span class="star">★</span>4.8</div><span class="bc-v-dist">2.1 km</span></div></div><div class="bc-v-price">35€</div></div></div>
+          </div>
+          <div style="height:20px;"></div>
+        </div>
+        <div class="tab-bar">
+          <div class="tab-item" onclick="setTab('home')"><div class="tab-icon">🏠</div><div class="tab-label">Accueil</div></div>
+          <div class="tab-item active" onclick="setTab('search')"><div class="tab-dot"></div><div class="tab-icon">🔍</div><div class="tab-label">Explorer</div></div>
+          <div class="tab-item" onclick="setTab('bookings')"><div class="tab-icon">📅</div><div class="tab-label">Réservations</div></div>
+          <div class="tab-item" onclick="setTab('messages')"><div class="tab-icon">💬</div><div class="tab-label">Messages</div></div>
+          <div class="tab-item" onclick="setTab('profile')"><div class="tab-icon">👤</div><div class="tab-label">Profil</div></div>
+        </div>
+      </div>
+
+      <!-- =================== BARBER PROFILE =================== -->
+      <div class="screen" id="screen-barber-profile">
+        <div class="screen-content" style="padding-top:0;padding-bottom:120px;">
+          <div class="barber-profile-hero">
+            <div class="bp-hero-bg g1" id="bp-hero-bg">✂️</div>
+            <div class="bp-hero-gradient"></div>
+            <div class="bp-actions-top">
+              <div class="bp-action-btn" onclick="goBack()">←</div>
+              <div class="right">
+                <div class="bp-action-btn" onclick="toggleFavProfile(this)">🤍</div>
+                <div class="bp-action-btn" onclick="toast('Profil partagé !')">⬆️</div>
+              </div>
+            </div>
+          </div>
+          <div class="barber-profile-info">
+            <div class="bp-header">
+              <div>
+                <div class="bp-name" id="bp-name">Malik B.</div>
+                <div class="bp-specialty" id="bp-specialty">Barber · Dégradé · Paris 11e</div>
+                <div class="bp-rating-row">
+                  <span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span>
+                  <span style="font-size:13px;font-weight:700;" id="bp-rating">4.9</span>
+                  <span style="font-size:12px;color:var(--gray);" id="bp-reviews">(127 avis)</span>
+                  <span class="tag tag-gold" style="margin-left:4px;">Pro certifié ✓</span>
+                </div>
+              </div>
+            </div>
+
+            <div class="bp-stats">
+              <div class="bp-stat"><div class="bp-stat-val gold-text" id="bp-clients">432</div><div class="bp-stat-label">Clients</div></div>
+              <div class="bp-stat"><div class="bp-stat-val gold-text">4.9</div><div class="bp-stat-label">Note moy.</div></div>
+              <div class="bp-stat"><div class="bp-stat-val gold-text">3 ans</div><div class="bp-stat-label">Expérience</div></div>
+            </div>
+
+            <!-- Services -->
+            <div class="bp-section">
+              <div class="bp-section-title">Prestations</div>
+              <div onclick="selectService(this,'Dégradé classique','30min','25')"><div class="service-item"><div class="si-left"><div class="si-icon">✂️</div><div><div class="si-name">Dégradé classique</div><div class="si-duration">⏱ 30 min</div></div></div><div class="si-price">25€</div></div></div>
+              <div onclick="selectService(this,'Coupe + Barbe','45min','35')"><div class="service-item"><div class="si-left"><div class="si-icon">🪒</div><div><div class="si-name">Coupe + Barbe</div><div class="si-duration">⏱ 45 min</div></div></div><div class="si-price">35€</div></div></div>
+              <div onclick="selectService(this,'Dégradé + Design','50min','45')"><div class="service-item"><div class="si-left"><div class="si-icon">✨</div><div><div class="si-name">Dégradé + Design</div><div class="si-duration">⏱ 50 min</div></div></div><div class="si-price">45€</div></div></div>
+              <div onclick="selectService(this,'Rasage traditionnel','25min','20')"><div class="service-item"><div class="si-left"><div class="si-icon">🫧</div><div><div class="si-name">Rasage traditionnel</div><div class="si-duration">⏱ 25 min</div></div></div><div class="si-price">20€</div></div></div>
+            </div>
+
+            <!-- Portfolio -->
+            <div class="bp-section">
+              <div class="bp-section-title">Portfolio</div>
+              <div class="portfolio-grid">
+                <div class="portfolio-item pi-1" onclick="toast('📸 Photo agrandie')">✂️</div>
+                <div class="portfolio-item pi-2" onclick="toast('📸 Photo agrandie')">💈</div>
+                <div class="portfolio-item pi-3" onclick="toast('📸 Photo agrandie')">🪒</div>
+                <div class="portfolio-item pi-4" onclick="toast('📸 Photo agrandie')">✨</div>
+                <div class="portfolio-item pi-5" onclick="toast('📸 Photo agrandie')">💇</div>
+                <div class="portfolio-item pi-6" onclick="toast('📸 Photo agrandie')">🎨</div>
+              </div>
+            </div>
+
+            <!-- À propos -->
+            <div class="bp-section">
+              <div class="bp-section-title">À propos</div>
+              <div style="background:var(--card);border-radius:16px;padding:16px;border:1px solid rgba(255,255,255,0.04);">
+                <p style="font-size:13px;color:rgba(255,255,255,0.75);line-height:1.6;">Barber professionnel depuis 2021, spécialisé dans les dégradés et le travail de la barbe. Micro-entrepreneur certifié, diplômé CAP coiffure. J'accueille mes clients dans un cadre premium à Paris 11e.</p>
+                <div style="display:flex;gap:12px;margin-top:14px;flex-wrap:wrap;">
+                  <span class="tag tag-green">✅ SIRET vérifié</span>
+                  <span class="tag tag-blue">📜 CAP Coiffure</span>
+                  <span class="tag tag-gold">🛡️ RC Pro</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Avis -->
+            <div class="bp-section">
+              <div class="bp-section-title">Avis clients</div>
+              <div class="review-item">
+                <div class="ri-header"><div class="ri-avatar">😊</div><div><div class="ri-name">Julien M.</div><div style="display:flex;gap:2px;margin:2px 0;"><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span></div><div class="ri-date">Il y a 2 jours</div></div></div>
+                <div class="ri-text">Excellent barber, très précis sur les dégradés. Ambiance cool, je recommande vivement !</div>
+              </div>
+              <div class="review-item">
+                <div class="ri-header"><div class="ri-avatar">🙂</div><div><div class="ri-name">Karim B.</div><div style="display:flex;gap:2px;margin:2px 0;"><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span><span class="star">★</span></div><div class="ri-date">Il y a 1 semaine</div></div></div>
+                <div class="ri-text">Le meilleur barber du 11e, j'y vais depuis 2 ans. Toujours impeccable, jamais déçu.</div>
+              </div>
+              <button class="btn btn-dark" style="width:100%;margin-top:8px;font-size:13px;" onclick="toast('📋 Tous les avis')">Voir les 127 avis</button>
+            </div>
+          </div>
+        </div>
+        <!-- Sticky button -->
+        <div class="sticky-book">
+          <button class="btn btn-gold" onclick="showBookingScreen()" id="book-btn">Réserver · <span id="book-price">25€</span></button>
+        </div>
+      </div>
+
+      <!-- =================== BOOKING =================== -->
+      <div class="screen" id="screen-booking">
+        <div class="screen-content">
+          <div class="screen-nav" style="padding-top:12px;">
+            <div class="back-btn" onclick="goBack()">←</div>
+            <div class="screen-nav-title">Réserver</div>
+          </div>
+          <div class="booking-screen">
+            <!-- Barber mini -->
+            <div class="booking-barber-mini">
+              <div class="av g1">✂️</div>
+              <div>
+                <div class="bbm-name" id="booking-barber-name">Malik B.</div>
+                <div class="bbm-service" id="booking-service-name">✂️ Dégradé classique · 30 min</div>
+              </div>
+            </div>
+
+            <!-- Date picker -->
+            <div class="bp-section-title" style="margin-bottom:12px;">Choisir une date</div>
+            <div class="date-picker" id="date-picker"></div>
+
+            <!-- Time slots -->
+            <div class="bp-section-title" style="margin-bottom:12px;">Créneaux disponibles</div>
+            <div class="time-grid" id="time-grid"></div>
+
+            <!-- Summary -->
+            <div class="booking-summary" id="booking-summary">
+              <div class="bs-title">Récapitulatif</div>
+              <div class="bs-row"><span>Barber</span><span>Malik B.</span></div>
+              <div class="bs-row"><span>Prestation</span><span id="bs-service">Dégradé classique</span></div>
+              <div class="bs-row"><span>Date</span><span id="bs-date">—</span></div>
+              <div class="bs-row"><span>Heure</span><span id="bs-time">—</span></div>
+              <div class="bs-row"><span>Durée</span><span>30 min</span></div>
+              <div class="divider" style="margin:12px 0;"></div>
+              <div class="bs-row"><span>Prestation</span><span id="bs-price">25,00€</span></div>
+              <div class="bs-row"><span>Frais plateforme</span><span>1,50€</span></div>
+              <div class="bs-total"><span>Total</span><span id="bs-total">26,50€</span></div>
+            </div>
+
+            <!-- Tip -->
+            <div class="tip-section">
+              <div class="tip-title">💛 Laisser un pourboire ?</div>
+              <div class="tip-options">
+                <div class="tip-opt" onclick="selectTip(this,'0%')">Aucun</div>
+                <div class="tip-opt active" onclick="selectTip(this,'10%')">10%</div>
+                <div class="tip-opt" onclick="selectTip(this,'15%')">15%</div>
+                <div class="tip-opt" onclick="selectTip(this,'20%')">20%</div>
+              </div>
+            </div>
+
+            <!-- Payment -->
+            <div class="bp-section-title" style="margin-bottom:12px;">Paiement</div>
+            <div class="payment-methods">
+              <div class="payment-method selected">
+                <div class="pm-icon">🍎</div>
+                <div class="pm-name">Apple Pay</div>
+                <div class="pm-selected on">✓</div>
+              </div>
+              <div class="payment-method" onclick="selectPayment(this)">
+                <div class="pm-icon">💳</div>
+                <div class="pm-name">•••• •••• •••• 4242</div>
+                <div class="pm-selected"></div>
+              </div>
+              <div class="payment-method" onclick="selectPayment(this)">
+                <div class="pm-icon">➕</div>
+                <div class="pm-name">Ajouter une carte</div>
+                <div class="pm-selected"></div>
+              </div>
+            </div>
+
+            <!-- Cancel notice -->
+            <div class="cancel-notice">⚠️ Annulation gratuite jusqu'à 2h avant. Au-delà, des frais de 50% seront appliqués.</div>
+
+            <button class="btn btn-gold" onclick="confirmBooking()">Confirmer et payer · <span id="confirm-total">27,50€</span></button>
+            <div style="height:20px;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- =================== CONFIRMATION =================== -->
+      <div class="screen" id="screen-confirmation">
+        <div class="screen-content" style="display:flex;align-items:center;justify-content:center;">
+          <div class="confirmation-screen">
+            <div class="conf-check">✓</div>
+            <div class="conf-title">Réservation confirmée !</div>
+            <div class="conf-sub">Un email de confirmation a été envoyé. Le barber vous attend.</div>
+            <div class="conf-details">
+              <div class="cd-row"><span class="label">Barber</span><span class="val">Malik B. ✓</span></div>
+              <div class="cd-row"><span class="label">Prestation</span><span class="val" id="conf-service">Dégradé classique</span></div>
+              <div class="cd-row"><span class="label">Date</span><span class="val" id="conf-date">Mer. 26 Fév</span></div>
+              <div class="cd-row"><span class="label">Heure</span><span class="val" id="conf-time">10:00</span></div>
+              <div class="cd-row"><span class="label">Adresse</span><span class="val">23 rue de la Roquette, 75011</span></div>
+              <div class="cd-row"><span class="label">Total payé</span><span class="val" style="color:var(--gold);" id="conf-total">27,50€</span></div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;margin-bottom:12px;">
+              <button class="btn btn-dark" onclick="showScreen('screen-chat')">💬 Contacter</button>
+              <button class="btn btn-outline" onclick="toast('📅 Ajouté au calendrier !')">📅 Calendrier</button>
+            </div>
+            <button class="btn btn-gold" onclick="setTab('home')">Retour à l'accueil</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- =================== BOOKINGS LIST =================== -->
+      <div class="screen" id="screen-bookings">
+        <div class="screen-content">
+          <div class="messages-header">
+            <div class="messages-title">Réservations</div>
+            <div class="btn-icon" style="display:flex;align-items:center;justify-content:center;font-size:18px;cursor:pointer;" onclick="toast('📅 Filtrer')">📅</div>
+          </div>
+
+          <!-- Tabs -->
+          <div class="filter-row" style="padding:0 20px 16px;">
+            <div class="filter-chip active" onclick="toggleFilter(this)">À venir</div>
+            <div class="filter-chip" onclick="toggleFilter(this)">Passées</div>
+            <div class="filter-chip" onclick="toggleFilter(this)">Annulées</div>
+          </div>
+
+          <!-- Upcoming booking -->
+          <div style="padding:0 20px;margin-bottom:16px;">
+            <div style="background:linear-gradient(135deg,#1a1200,#2a1e00);border:1px solid rgba(201,168,76,0.25);border-radius:20px;padding:20px;position:relative;overflow:hidden;cursor:pointer;" onclick="showScreen('screen-confirmation')">
+              <div style="font-size:11px;color:var(--gold);font-weight:700;text-transform:uppercase;letter-spacing:0.08em;margin-bottom:10px;">📅 Prochain rendez-vous</div>
+              <div style="display:flex;gap:14px;align-items:center;">
+                <div class="bc-v-avatar" style="background:linear-gradient(135deg,#1a1a2e,#16213e);border-radius:16px;width:52px;height:52px;">✂️</div>
+                <div style="flex:1;">
+                  <div style="font-size:16px;font-weight:800;margin-bottom:2px;">Malik B.</div>
+                  <div style="font-size:13px;color:var(--gray);">Dégradé classique</div>
+                  <div style="font-size:13px;color:var(--gold);font-weight:600;margin-top:4px;">🗓 Mer. 26 Fév · 10:00</div>
+                </div>
+                <div style="font-size:18px;font-weight:800;color:var(--gold);">25€</div>
+              </div>
+              <div style="display:flex;gap:8px;margin-top:14px;">
+                <button class="btn btn-outline" style="flex:1;padding:10px;font-size:12px;" onclick="event.stopPropagation();showScreen('screen-chat')">💬 Message</button>
+                <button class="btn btn-dark" style="flex:1;padding:10px;font-size:12px;" onclick="event.stopPropagation();toast('🗓 Modifier le RDV')">✏️ Modifier</button>
+                <button class="btn" style="padding:10px 14px;background:rgba(255,69,58,0.1);color:var(--red);border:1px solid rgba(255,69,58,0.2);border-radius:14px;font-size:12px;font-weight:600;" onclick="event.stopPropagation();toast('⚠️ Annuler le RDV ?')">🚫</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Past bookings -->
+          <div style="padding:0 20px;">
+            <div style="font-size:13px;font-weight:700;color:var(--gray);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:12px;">Historique</div>
+            <div style="background:var(--card);border-radius:16px;margin-bottom:10px;border:1px solid rgba(255,255,255,0.04);cursor:pointer;" onclick="showBarberProfile('malik')">
+              <div style="display:flex;gap:12px;align-items:center;padding:14px 16px;">
+                <div class="bc-v-avatar" style="background:linear-gradient(135deg,#1a1a2e,#16213e);border-radius:14px;width:48px;height:48px;">✂️</div>
+                <div style="flex:1;"><div style="font-size:14px;font-weight:700;">Malik B.</div><div style="font-size:12px;color:var(--gray);">Dégradé classique · 14 Fév</div></div>
+                <div style="text-align:right;"><div style="font-size:14px;font-weight:800;color:var(--gold);">25€</div><div style="font-size:11px;color:var(--green);margin-top:2px;">✓ Terminé</div></div>
+              </div>
+              <div style="padding:0 16px 14px;display:flex;gap:6px;">
+                <button class="btn btn-dark" style="flex:1;padding:8px;font-size:11px;" onclick="event.stopPropagation();toast('⭐ Laisser un avis')">⭐ Noter</button>
+                <button class="btn btn-gold" style="flex:1;padding:8px;font-size:11px;" onclick="event.stopPropagation();showBookingScreen()">🔄 Re-réserver</button>
+              </div>
+            </div>
+            <div style="background:var(--card);border-radius:16px;margin-bottom:10px;border:1px solid rgba(255,255,255,0.04);">
+              <div style="display:flex;gap:12px;align-items:center;padding:14px 16px;">
+                <div class="bc-v-avatar" style="background:linear-gradient(135deg,#2e1a2e,#211621);border-radius:14px;width:48px;height:48px;">🪒</div>
+                <div style="flex:1;"><div style="font-size:14px;font-weight:700;">Kevin T.</div><div style="font-size:12px;color:var(--gray);">Coupe + Barbe · 3 Fév</div></div>
+                <div style="text-align:right;"><div style="font-size:14px;font-weight:800;color:var(--gold);">35€</div><div style="font-size:11px;color:var(--green);margin-top:2px;">✓ Terminé</div></div>
+              </div>
+            </div>
+          </div>
+          <div style="height:20px;"></div>
+        </div>
+        <div class="tab-bar">
+          <div class="tab-item" onclick="setTab('home')"><div class="tab-icon">🏠</div><div class="tab-label">Accueil</div></div>
+          <div class="tab-item" onclick="setTab('search')"><div class="tab-icon">🔍</div><div class="tab-label">Explorer</div></div>
+          <div class="tab-item active" onclick="setTab('bookings')"><div class="tab-dot"></div><div class="tab-icon">📅</div><div class="tab-label">Réservations</div></div>
+          <div class="tab-item" onclick="setTab('messages')"><div class="tab-icon">💬</div><div class="tab-label">Messages</div></div>
+          <div class="tab-item" onclick="setTab('profile')"><div class="tab-icon">👤</div><div class="tab-label">Profil</div></div>
+        </div>
+      </div>
+
+      <!-- =================== MESSAGES LIST =================== -->
+      <div class="screen" id="screen-messages">
+        <div class="screen-content">
+          <div class="messages-header">
+            <div class="messages-title">Messages</div>
+            <div class="btn-icon" style="display:flex;align-items:center;justify-content:center;font-size:18px;cursor:pointer;" onclick="toast('✏️ Nouveau message')">✏️</div>
+          </div>
+          <div class="conversation-item" onclick="showScreen('screen-chat')">
+            <div class="ci-avatar"><div class="av" style="background:linear-gradient(135deg,#1a1a2e,#16213e);">✂️</div><div class="ci-online"></div></div>
+            <div class="ci-info"><div class="ci-name">Malik B.</div><div class="ci-preview">Je suis disponible demain à 10h !</div></div>
+            <div class="ci-right"><div class="ci-time">14:32</div><div class="ci-unread">2</div></div>
+          </div>
+          <div class="conversation-item" onclick="showScreen('screen-chat')">
+            <div class="ci-avatar"><div class="av" style="background:linear-gradient(135deg,#2e1a2e,#211621);">🪒</div></div>
+            <div class="ci-info"><div class="ci-name">Kevin T.</div><div class="ci-preview">Merci pour la réservation !</div></div>
+            <div class="ci-right"><div class="ci-time">Hier</div></div>
+          </div>
+          <div class="conversation-item" onclick="showScreen('screen-chat')">
+            <div class="ci-avatar"><div class="av" style="background:linear-gradient(135deg,#1a2e1a,#162116);">💅</div></div>
+            <div class="ci-info"><div class="ci-name">Sara K.</div><div class="ci-preview">Votre RDV est confirmé pour vendredi</div></div>
+            <div class="ci-right"><div class="ci-time">Lun.</div></div>
+          </div>
+          <div class="conversation-item">
+            <div class="ci-avatar"><div class="av" style="background:linear-gradient(135deg,#1c1c1c,#111);">🛡️</div></div>
+            <div class="ci-info"><div class="ci-name">Support U-Barber</div><div class="ci-preview">Votre compte a été vérifié avec succès</div></div>
+            <div class="ci-right"><div class="ci-time">3 j.</div></div>
+          </div>
+        </div>
+        <div class="tab-bar">
+          <div class="tab-item" onclick="setTab('home')"><div class="tab-icon">🏠</div><div class="tab-label">Accueil</div></div>
+          <div class="tab-item" onclick="setTab('search')"><div class="tab-icon">🔍</div><div class="tab-label">Explorer</div></div>
+          <div class="tab-item" onclick="setTab('bookings')"><div class="tab-icon">📅</div><div class="tab-label">Réservations</div></div>
+          <div class="tab-item active" onclick="setTab('messages')"><div class="tab-dot"></div><div class="tab-icon">💬</div><div class="tab-label">Messages</div></div>
+          <div class="tab-item" onclick="setTab('profile')"><div class="tab-icon">👤</div><div class="tab-label">Profil</div></div>
+        </div>
+      </div>
+
+      <!-- =================== CHAT =================== -->
+      <div class="screen" id="screen-chat" style="display:none;flex-direction:column;">
+        <div style="padding-top:var(--status-h);">
+          <div class="chat-header">
+            <div class="back-btn" onclick="goBack()">←</div>
+            <div class="av" style="background:linear-gradient(135deg,#1a1a2e,#16213e);">✂️</div>
+            <div class="ch-info"><div class="ch-name">Malik B.</div><div class="ch-status">● En ligne</div></div>
+            <div class="chat-actions">
+              <div class="chat-action-btn" onclick="toast('📞 Appel masqué en cours…')">📞</div>
+              <div class="chat-action-btn" onclick="toast('ℹ️ Infos du pro')">ℹ️</div>
+            </div>
+          </div>
+        </div>
+        <div class="messages-list" id="chat-messages" style="flex:1;overflow-y:auto;">
+          <div class="msg">
+            <div class="msg-av">✂️</div>
+            <div><div class="msg-bubble">Bonjour ! Votre réservation est bien confirmée pour demain à 10h. N'hésitez pas si vous avez des questions 😊</div><div class="msg-time">14:30</div></div>
+          </div>
+          <div class="msg sent">
+            <div><div class="msg-bubble">Parfait merci ! Est-ce que vous pouvez faire un dégradé avec une ligne sur le côté ?</div><div class="msg-time">14:31</div></div>
+          </div>
+          <div class="msg">
+            <div class="msg-av">✂️</div>
+            <div><div class="msg-bubble">Bien sûr, c'est ma spécialité ! Je suis disponible demain à 10h !</div><div class="msg-time">14:32</div></div>
+          </div>
+        </div>
+        <div class="chat-input-row" style="padding-bottom:var(--nav-h);">
+          <input class="chat-input" id="chat-input" placeholder="Message…" onkeypress="if(event.key==='Enter')sendMessage()">
+          <button class="send-btn" onclick="sendMessage()">➤</button>
+        </div>
+      </div>
+
+      <!-- =================== PROFILE =================== -->
+      <div class="screen" id="screen-profile">
+        <div class="screen-content">
+          <!-- Header -->
+          <div class="profile-header">
+            <div class="profile-avatar-wrap">👤<div class="profile-edit-badge" onclick="toast('📸 Modifier la photo')">✏️</div></div>
+            <div class="profile-username">Thomas Dubois</div>
+            <div class="profile-email">thomas.dubois@email.com</div>
+            <div class="profile-badges">
+              <span class="tag tag-gold">✓ Compte vérifié</span>
+              <span class="tag tag-green">Membre depuis 2024</span>
+            </div>
+          </div>
+
+          <!-- Stats -->
+          <div class="profile-stats">
+            <div class="ps-item"><div class="ps-val">12</div><div class="ps-label">Réservations</div></div>
+            <div class="ps-item"><div class="ps-val">4</div><div class="ps-label">Favoris</div></div>
+            <div class="ps-item"><div class="ps-val">3</div><div class="ps-label">Avis donnés</div></div>
+          </div>
+
+          <!-- Subscription -->
+          <div class="subscription-card" onclick="showScreen('screen-subscription')">
+            <div class="sub-plan">Abonnement actuel</div>
+            <div class="sub-name">Plan Free</div>
+            <div class="sub-desc">Passez Premium pour des remises exclusives</div>
+            <div class="sub-upgrade"><button class="btn btn-gold" style="padding:8px 16px;font-size:12px;width:auto;">Upgrade ›</button></div>
+          </div>
+
+          <!-- Menu sections -->
+          <div class="menu-section">
+            <div class="menu-section-title">Compte</div>
+            <div class="menu-item" onclick="toast('👤 Modifier le profil')"><div class="mi-icon gold">👤</div><div class="mi-label">Informations personnelles</div><div class="mi-arrow">›</div></div>
+            <div class="menu-item" onclick="toast('🔔 Notifications')"><div class="mi-icon blue">🔔</div><div class="mi-label">Notifications</div><div class="mi-arrow">›</div></div>
+            <div class="menu-item" onclick="toast('💳 Moyens de paiement')"><div class="mi-icon green">💳</div><div class="mi-label">Paiement & portefeuille</div><div class="mi-arrow">›</div></div>
+            <div class="menu-item" onclick="toast('🏠 Mes adresses')"><div class="mi-icon gold">🏠</div><div class="mi-label">Mes adresses</div><div class="mi-arrow">›</div></div>
+          </div>
+
+          <div class="menu-section">
+            <div class="menu-section-title">Activité</div>
+            <div class="menu-item" onclick="setTab('bookings')"><div class="mi-icon blue">📅</div><div class="mi-label">Historique des réservations</div><div class="mi-arrow">›</div></div>
+            <div class="menu-item" onclick="toast('❤️ Mes favoris')"><div class="mi-icon red">❤️</div><div class="mi-label">Favoris</div><div class="mi-arrow">›</div></div>
+            <div class="menu-item" onclick="toast('⭐ Mes avis')"><div class="mi-icon gold">⭐</div><div class="mi-label">Mes avis</div><div class="mi-arrow">›</div></div>
+          </div>
+
+          <div class="menu-section">
+            <div class="menu-section-title">Aide & Support</div>
+            <div class="menu-item" onclick="toast('🛡️ Ouvrir un litige')"><div class="mi-icon red">🛡️</div><div class="mi-label">Signaler un litige</div><div class="mi-badge">Nouveau</div><div class="mi-arrow">›</div></div>
+            <div class="menu-item" onclick="toast('❓ Centre d\'aide')"><div class="mi-icon blue">❓</div><div class="mi-label">Centre d'aide</div><div class="mi-arrow">›</div></div>
+            <div class="menu-item" onclick="showScreen('screen-pro-dashboard')"><div class="mi-icon purple">💼</div><div class="mi-label">Passer en mode Pro</div><div class="mi-arrow">›</div></div>
+          </div>
+
+          <div class="menu-section">
+            <div class="menu-item" onclick="toast('🚪 Déconnexion')"><div class="mi-icon red">🚪</div><div class="mi-label" style="color:var(--red);">Se déconnecter</div></div>
+          </div>
+          <div style="height:20px;"></div>
+        </div>
+        <div class="tab-bar">
+          <div class="tab-item" onclick="setTab('home')"><div class="tab-icon">🏠</div><div class="tab-label">Accueil</div></div>
+          <div class="tab-item" onclick="setTab('search')"><div class="tab-icon">🔍</div><div class="tab-label">Explorer</div></div>
+          <div class="tab-item" onclick="setTab('bookings')"><div class="tab-icon">📅</div><div class="tab-label">Réservations</div></div>
+          <div class="tab-item" onclick="setTab('messages')"><div class="tab-icon">💬</div><div class="tab-label">Messages</div></div>
+          <div class="tab-item active" onclick="setTab('profile')"><div class="tab-dot"></div><div class="tab-icon">👤</div><div class="tab-label">Profil</div></div>
+        </div>
+      </div>
+
+      <!-- =================== PRO DASHBOARD =================== -->
+      <div class="screen" id="screen-pro-dashboard">
+        <div class="screen-content">
+          <div class="screen-nav" style="padding-top:12px;">
+            <div class="back-btn" onclick="goBack()">←</div>
+            <div class="screen-nav-title">Dashboard Pro</div>
+            <div style="margin-left:auto;display:flex;gap:8px;">
+              <div class="btn-icon" style="display:flex;align-items:center;justify-content:center;font-size:16px;cursor:pointer;" onclick="toast('🔔 Notifications pro')">🔔</div>
+            </div>
+          </div>
+
+          <div class="dashboard-header">
+            <div class="dash-greeting">Bon travail,</div>
+            <div class="dash-name">Malik B. ✂️</div>
+          </div>
+
+          <!-- Revenue card -->
+          <div class="revenue-card">
+            <div class="rc-label">💰 Revenus ce mois</div>
+            <div class="rc-amount">2 <span class="gold-text">847</span> €</div>
+            <div class="rc-change"><span class="rc-up">▲ +18.4%</span><span class="rc-period">vs mois dernier</span></div>
+            <div class="rc-stats">
+              <div class="rc-stat"><div class="rc-stat-val">34</div><div class="rc-stat-label">RDV</div></div>
+              <div class="rc-stat"><div class="rc-stat-val">4.9</div><div class="rc-stat-label">Note moy.</div></div>
+              <div class="rc-stat"><div class="rc-stat-val">96%</div><div class="rc-stat-label">Satisfaction</div></div>
+            </div>
+          </div>
+
+          <!-- Chart -->
+          <div class="chart-container">
+            <div class="chart-header">
+              <div class="chart-title">Revenus cette semaine</div>
+              <div style="font-size:20px;font-weight:800;color:var(--gold);">841€</div>
+            </div>
+            <div class="bars" id="revenue-bars"></div>
+            <div style="display:flex;justify-content:space-between;margin-top:6px;">
+              <span style="font-size:9px;color:var(--gray);">Lun</span>
+              <span style="font-size:9px;color:var(--gray);">Mar</span>
+              <span style="font-size:9px;color:var(--gray);">Mer</span>
+              <span style="font-size:9px;color:var(--gray);">Jeu</span>
+              <span style="font-size:9px;color:var(--gray);">Ven</span>
+              <span style="font-size:9px;color:var(--gray);">Sam</span>
+              <span style="font-size:9px;color:var(--gold);font-weight:700;">Auj.</span>
+            </div>
+          </div>
+
+          <!-- Today's appointments -->
+          <div style="padding:0 20px;margin-bottom:8px;">
+            <div class="section-header" style="padding:0;margin-bottom:12px;">
+              <div class="section-title-sm">Aujourd'hui · 4 RDV</div>
+              <div class="section-link" onclick="toast('📅 Planning complet')">Planning</div>
+            </div>
+            <div class="appt-item">
+              <div class="appt-time-block"><div class="appt-time">10:00</div><div class="appt-am">AM</div></div>
+              <div class="appt-info"><div class="appt-client">Thomas D.</div><div class="appt-service">Dégradé classique · 30 min</div></div>
+              <div class="appt-price">25€</div>
+            </div>
+            <div class="appt-item">
+              <div class="appt-time-block"><div class="appt-time">11:00</div><div class="appt-am">AM</div></div>
+              <div class="appt-info"><div class="appt-client">Karim B.</div><div class="appt-service">Coupe + Barbe · 45 min</div></div>
+              <div class="appt-price">35€</div>
+            </div>
+            <div class="appt-item">
+              <div class="appt-time-block"><div class="appt-time">14:00</div><div class="appt-am">PM</div></div>
+              <div class="appt-info"><div class="appt-client">Jordan M.</div><div class="appt-service">Dégradé + Design · 50 min</div></div>
+              <div class="appt-price">45€</div>
+            </div>
+            <div class="appt-item">
+              <div class="appt-time-block"><div class="appt-time">16:30</div><div class="appt-am">PM</div></div>
+              <div class="appt-info"><div class="appt-client">Sofiane A.</div><div class="appt-service">Rasage traditionnel · 25 min</div></div>
+              <div class="appt-price">20€</div>
+            </div>
+          </div>
+
+          <!-- Quick actions -->
+          <div style="padding:0 20px;margin-bottom:20px;">
+            <div class="section-header" style="padding:0;margin-bottom:12px;">
+              <div class="section-title-sm">Actions rapides</div>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+              <button class="btn btn-dark" style="flex-direction:column;gap:6px;padding:16px;font-size:12px;" onclick="toast('📋 Gérer les prestations')">📋<span>Mes prestations</span></button>
+              <button class="btn btn-dark" style="flex-direction:column;gap:6px;padding:16px;font-size:12px;" onclick="toast('📅 Gérer l\'agenda')">📅<span>Mon agenda</span></button>
+              <button class="btn btn-dark" style="flex-direction:column;gap:6px;padding:16px;font-size:12px;" onclick="toast('📸 Modifier le portfolio')">📸<span>Portfolio</span></button>
+              <button class="btn btn-gold" style="flex-direction:column;gap:6px;padding:16px;font-size:12px;" onclick="showScreen('screen-subscription')">⭐<span>Passer Pro</span></button>
+            </div>
+          </div>
+          <div style="height:20px;"></div>
+        </div>
+      </div>
+
+      <!-- =================== MAP SCREEN =================== -->
+      <div class="screen" id="screen-map">
+        <div class="screen-content" style="padding-bottom:0;">
+          <div class="screen-nav" style="padding-top:12px;">
+            <div class="back-btn" onclick="goBack()">←</div>
+            <div class="screen-nav-title">Carte</div>
+          </div>
+          <!-- Full map -->
+          <div style="flex:1;background:var(--card);margin:0;position:relative;border-radius:0;overflow:hidden;height:calc(100% - 90px);">
+            <div style="width:100%;height:100%;
+              background:
+                repeating-linear-gradient(0deg, rgba(255,255,255,0.015) 0px, rgba(255,255,255,0.015) 1px, transparent 1px, transparent 50px),
+                repeating-linear-gradient(90deg, rgba(255,255,255,0.015) 0px, rgba(255,255,255,0.015) 1px, transparent 1px, transparent 50px),
+                radial-gradient(ellipse at 60% 40%, rgba(201,168,76,0.05) 0%, transparent 60%),
+                #151515;
+              display:flex;align-items:center;justify-content:center;position:relative;">
+              <!-- Fake streets -->
+              <div style="position:absolute;top:35%;left:0;right:0;height:2px;background:rgba(255,255,255,0.08);"></div>
+              <div style="position:absolute;top:60%;left:0;right:0;height:1px;background:rgba(255,255,255,0.05);"></div>
+              <div style="position:absolute;left:30%;top:0;bottom:0;width:1px;background:rgba(255,255,255,0.05);"></div>
+              <div style="position:absolute;left:65%;top:0;bottom:0;width:2px;background:rgba(255,255,255,0.08);"></div>
+              <!-- User location -->
+              <div style="position:absolute;top:48%;left:50%;transform:translate(-50%,-50%);">
+                <div style="width:16px;height:16px;border-radius:50%;background:var(--blue);border:3px solid white;box-shadow:0 0 20px rgba(10,132,255,0.5);"></div>
+                <div style="position:absolute;inset:-8px;border-radius:50%;background:rgba(10,132,255,0.15);animation:pulse 2s ease infinite;"></div>
+              </div>
+              <!-- Barber pins -->
+              <div style="position:absolute;top:30%;left:38%;" onclick="showBarberProfile('malik')">
+                <div style="background:var(--gold);color:var(--black);font-size:10px;font-weight:800;padding:5px 10px;border-radius:100px;cursor:pointer;box-shadow:0 4px 12px rgba(201,168,76,0.4);">✂️ 25€</div>
+                <div style="width:8px;height:8px;background:var(--gold);clip-path:polygon(0 0,100% 0,50% 100%);margin:0 auto;"></div>
+              </div>
+              <div style="position:absolute;top:55%;left:62%;" onclick="showBarberProfile('sara')">
+                <div style="background:var(--purple);color:white;font-size:10px;font-weight:800;padding:5px 10px;border-radius:100px;cursor:pointer;box-shadow:0 4px 12px rgba(191,90,242,0.4);">💅 40€</div>
+                <div style="width:8px;height:8px;background:var(--purple);clip-path:polygon(0 0,100% 0,50% 100%);margin:0 auto;"></div>
+              </div>
+              <div style="position:absolute;top:25%;left:70%;" onclick="showBarberProfile('kevin')">
+                <div style="background:var(--green);color:var(--black);font-size:10px;font-weight:800;padding:5px 10px;border-radius:100px;cursor:pointer;box-shadow:0 4px 12px rgba(48,209,88,0.4);">🪒 30€</div>
+                <div style="width:8px;height:8px;background:var(--green);clip-path:polygon(0 0,100% 0,50% 100%);margin:0 auto;"></div>
+              </div>
+              <div style="position:absolute;top:65%;left:25%;" onclick="toast('🚐 Truck by Jamal · En route')">
+                <div style="background:var(--orange);color:var(--black);font-size:10px;font-weight:800;padding:5px 10px;border-radius:100px;cursor:pointer;animation:pulse 2s ease infinite;box-shadow:0 4px 12px rgba(255,159,10,0.4);">🚐 35€</div>
+                <div style="width:8px;height:8px;background:var(--orange);clip-path:polygon(0 0,100% 0,50% 100%);margin:0 auto;"></div>
+              </div>
+            </div>
+            <!-- Bottom sheet -->
+            <div style="position:absolute;bottom:0;left:0;right:0;background:rgba(17,17,17,0.95);backdrop-filter:blur(20px);border-radius:20px 20px 0 0;padding:16px 20px;border-top:1px solid rgba(255,255,255,0.07);">
+              <div style="width:36px;height:4px;background:rgba(255,255,255,0.2);border-radius:2px;margin:0 auto 14px;"></div>
+              <div style="font-size:13px;font-weight:600;margin-bottom:10px;">4 pros à proximité · <span style="color:var(--gold);">Paris 11e</span></div>
+              <div style="display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;">
+                <div style="flex-shrink:0;background:var(--card2);border-radius:14px;padding:10px 14px;cursor:pointer;border:1px solid rgba(255,255,255,0.05);" onclick="showBarberProfile('malik')">
+                  <div style="font-size:11px;font-weight:700;">✂️ Malik B.</div>
+                  <div style="font-size:10px;color:var(--gold);">25€ · 0.3km</div>
+                </div>
+                <div style="flex-shrink:0;background:var(--card2);border-radius:14px;padding:10px 14px;cursor:pointer;border:1px solid rgba(255,255,255,0.05);" onclick="showBarberProfile('kevin')">
+                  <div style="font-size:11px;font-weight:700;">🪒 Kevin T.</div>
+                  <div style="font-size:10px;color:var(--green);">30€ · 1.1km</div>
+                </div>
+                <div style="flex-shrink:0;background:var(--card2);border-radius:14px;padding:10px 14px;cursor:pointer;border:1px solid rgba(255,255,255,0.05);" onclick="showBarberProfile('sara')">
+                  <div style="font-size:11px;font-weight:700;">💅 Sara K.</div>
+                  <div style="font-size:10px;color:var(--purple);">40€ · 0.7km</div>
+                </div>
+                <div style="flex-shrink:0;background:rgba(255,159,10,0.1);border-radius:14px;padding:10px 14px;cursor:pointer;border:1px solid rgba(255,159,10,0.2);" onclick="toast('🚐 Truck by Jamal · En route !')">
+                  <div style="font-size:11px;font-weight:700;color:var(--orange);">🚐 Truck Jamal</div>
+                  <div style="font-size:10px;color:var(--orange);">35€ · En route</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- =================== SUBSCRIPTION =================== -->
+      <div class="screen" id="screen-subscription">
+        <div class="screen-content">
+          <div class="screen-nav" style="padding-top:12px;">
+            <div class="back-btn" onclick="goBack()">←</div>
+            <div class="screen-nav-title">Abonnements</div>
+          </div>
+          <div style="padding:0 20px;">
+            <div style="text-align:center;margin-bottom:28px;">
+              <div style="font-size:32px;margin-bottom:8px;">⭐</div>
+              <div style="font-size:22px;font-weight:900;letter-spacing:-0.02em;margin-bottom:6px;">Passez <span class="gold-text">Premium</span></div>
+              <div style="font-size:13px;color:var(--gray);">Des avantages exclusifs pour les clients les plus exigeants</div>
+            </div>
+            <!-- Plan cards -->
+            <div style="background:var(--card);border:1px solid rgba(255,255,255,0.06);border-radius:24px;padding:24px;margin-bottom:12px;">
+              <div style="font-size:11px;color:var(--gray);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:8px;">Plan Free</div>
+              <div style="font-size:28px;font-weight:900;margin-bottom:16px;">0€ <span style="font-size:14px;font-weight:400;color:var(--gray);">/ mois</span></div>
+              <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:20px;">
+                <div style="display:flex;align-items:center;gap:10px;font-size:13px;color:rgba(255,255,255,0.7);"><span>✓</span>Recherche & réservation</div>
+                <div style="display:flex;align-items:center;gap:10px;font-size:13px;color:rgba(255,255,255,0.7);"><span>✓</span>Messagerie incluse</div>
+                <div style="display:flex;align-items:center;gap:10px;font-size:13px;color:rgba(255,255,255,0.7);"><span>✓</span>Paiement sécurisé</div>
+              </div>
+              <button class="btn btn-dark" style="width:100%;">Plan actuel</button>
+            </div>
+            <div style="background:linear-gradient(135deg,#1a1400,#2a2000);border:1.5px solid rgba(201,168,76,0.35);border-radius:24px;padding:24px;margin-bottom:12px;position:relative;overflow:hidden;">
+              <div style="position:absolute;top:12px;right:12px;background:var(--gold);color:var(--black);font-size:10px;font-weight:700;padding:4px 10px;border-radius:100px;text-transform:uppercase;">Recommandé</div>
+              <div style="font-size:11px;color:var(--gold);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:8px;">Client Premium</div>
+              <div style="font-size:28px;font-weight:900;margin-bottom:16px;">9,99€ <span style="font-size:14px;font-weight:400;color:var(--gray);">/ mois</span></div>
+              <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:20px;">
+                <div style="display:flex;align-items:center;gap:10px;font-size:13px;"><span style="color:var(--gold);">✓</span>Tout le plan Free</div>
+                <div style="display:flex;align-items:center;gap:10px;font-size:13px;"><span style="color:var(--gold);">✓</span>-15% sur toutes les réservations</div>
+                <div style="display:flex;align-items:center;gap:10px;font-size:13px;"><span style="color:var(--gold);">✓</span>Accès prioritaire aux créneaux</div>
+                <div style="display:flex;align-items:center;gap:10px;font-size:13px;"><span style="color:var(--gold);">✓</span>Annulation gratuite étendue</div>
+                <div style="display:flex;align-items:center;gap:10px;font-size:13px;"><span style="color:var(--gold);">✓</span>Support client prioritaire</div>
+              </div>
+              <button class="btn btn-gold" onclick="toast('✨ Abonnement Premium activé !')">Commencer · 9,99€/mois</button>
+            </div>
+            <div style="background:linear-gradient(135deg,#0f0a1a,#1a1030);border:1px solid rgba(191,90,242,0.25);border-radius:24px;padding:24px;margin-bottom:20px;">
+              <div style="font-size:11px;color:var(--purple);text-transform:uppercase;letter-spacing:0.1em;margin-bottom:8px;">Pro Essentiel</div>
+              <div style="font-size:28px;font-weight:900;margin-bottom:16px;">29,99€ <span style="font-size:14px;font-weight:400;color:var(--gray);">/ mois</span></div>
+              <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:20px;">
+                <div style="display:flex;align-items:center;gap:10px;font-size:13px;"><span style="color:var(--purple);">✓</span>Commission réduite 8% (vs 12%)</div>
+                <div style="display:flex;align-items:center;gap:10px;font-size:13px;"><span style="color:var(--purple);">✓</span>Visibilité ×3 dans les résultats</div>
+                <div style="display:flex;align-items:center;gap:10px;font-size:13px;"><span style="color:var(--purple);">✓</span>Analytics avancés</div>
+                <div style="display:flex;align-items:center;gap:10px;font-size:13px;"><span style="color:var(--purple);">✓</span>Portfolio illimité</div>
+                <div style="display:flex;align-items:center;gap:10px;font-size:13px;"><span style="color:var(--purple);">✓</span>Badge Pro vérifié prioritaire</div>
+              </div>
+              <button class="btn" style="width:100%;background:rgba(191,90,242,0.15);color:var(--purple);border:1px solid rgba(191,90,242,0.3);border-radius:14px;padding:14px;font-size:15px;font-weight:700;" onclick="toast('💼 Abonnement Pro activé !')">Devenir Pro · 29,99€/mois</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- =================== NOTIFICATIONS =================== -->
+      <div class="screen" id="screen-notifications">
+        <div class="screen-content">
+          <div class="screen-nav" style="padding-top:12px;">
+            <div class="back-btn" onclick="goBack()">←</div>
+            <div class="screen-nav-title">Notifications</div>
+          </div>
+          <div style="padding:0 20px;">
+            <div style="font-size:11px;font-weight:700;color:var(--gray);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:10px;">Aujourd'hui</div>
+            <div style="background:rgba(201,168,76,0.06);border:1px solid rgba(201,168,76,0.15);border-radius:16px;padding:14px 16px;margin-bottom:8px;cursor:pointer;" onclick="showScreen('screen-confirmation')">
+              <div style="display:flex;gap:12px;align-items:flex-start;">
+                <div style="font-size:24px;">✅</div>
+                <div><div style="font-size:14px;font-weight:600;margin-bottom:2px;">Réservation confirmée</div><div style="font-size:12px;color:var(--gray);">Malik B. · Dégradé classique · Mer. 26 Fév à 10h00</div><div style="font-size:11px;color:var(--gold);margin-top:4px;">Il y a 5 min</div></div>
+              </div>
+            </div>
+            <div style="background:var(--card);border-radius:16px;padding:14px 16px;margin-bottom:8px;cursor:pointer;border:1px solid rgba(255,255,255,0.04);" onclick="showScreen('screen-chat')">
+              <div style="display:flex;gap:12px;align-items:flex-start;">
+                <div style="font-size:24px;">💬</div>
+                <div><div style="font-size:14px;font-weight:600;margin-bottom:2px;">Nouveau message de Malik B.</div><div style="font-size:12px;color:var(--gray);">"Je suis disponible demain à 10h !"</div><div style="font-size:11px;color:var(--gray);margin-top:4px;">Il y a 14 min</div></div>
+              </div>
+            </div>
+            <div style="font-size:11px;font-weight:700;color:var(--gray);text-transform:uppercase;letter-spacing:0.08em;margin:16px 0 10px;">Cette semaine</div>
+            <div style="background:var(--card);border-radius:16px;padding:14px 16px;margin-bottom:8px;border:1px solid rgba(255,255,255,0.04);">
+              <div style="display:flex;gap:12px;align-items:flex-start;">
+                <div style="font-size:24px;">⭐</div>
+                <div><div style="font-size:14px;font-weight:600;margin-bottom:2px;">Notez Kevin T.</div><div style="font-size:12px;color:var(--gray);">Comment était votre coupe du 14 Fév ?</div><div style="font-size:11px;color:var(--gray);margin-top:4px;">Il y a 3 jours</div></div>
+              </div>
+            </div>
+            <div style="background:var(--card);border-radius:16px;padding:14px 16px;border:1px solid rgba(255,255,255,0.04);">
+              <div style="display:flex;gap:12px;align-items:flex-start;">
+                <div style="font-size:24px;">🎁</div>
+                <div><div style="font-size:14px;font-weight:600;margin-bottom:2px;">Offre spéciale pour vous</div><div style="font-size:12px;color:var(--gray);">-20% chez Malik B. ce week-end · Code MALIK20</div><div style="font-size:11px;color:var(--gold);margin-top:4px;">Il y a 5 jours</div></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div><!-- /screens -->
+  </div><!-- /phone-frame -->
+</div><!-- /app-shell -->
+
+<script>
+// ===========================
+// STATE
+// ===========================
+let screenHistory = [];
+let currentScreen = 'screen-onboarding';
+let selectedService = { name: 'Dégradé classique', duration: '30min', price: '25' };
+let selectedDate = null;
+let selectedTime = null;
+let selectedPayment = 0;
+let role = 'client';
+
+// ===========================
+// NAVIGATION
+// ===========================
+function showScreen(id) {
+  const prev = document.querySelector('.screen.active');
+  if (prev) {
+    prev.classList.remove('active');
+    if (prev.id !== id) screenHistory.push(prev.id);
+  }
+  const next = document.getElementById(id);
+  if (next) {
+    next.style.display = 'flex';
+    next.classList.add('active');
+    next.scrollTop = 0;
+    // Scroll content to top
+    const content = next.querySelector('.screen-content');
+    if (content) content.scrollTop = 0;
+  }
+  currentScreen = id;
+}
+
+function goBack() {
+  if (screenHistory.length > 0) {
+    const prev = screenHistory.pop();
+    const cur = document.querySelector('.screen.active');
+    if (cur) cur.classList.remove('active');
+    const next = document.getElementById(prev);
+    if (next) {
+      next.style.display = 'flex';
+      next.classList.add('active');
+    }
+    currentScreen = prev;
+  }
+}
+
+function setTab(tab) {
+  const map = {
+    home: 'screen-home',
+    search: 'screen-search',
+    bookings: 'screen-bookings',
+    messages: 'screen-messages',
+    profile: 'screen-profile'
+  };
+  screenHistory = [];
+  showScreen(map[tab]);
+}
+
+// ===========================
+// AUTH
+// ===========================
+function doLogin() {
+  screenHistory = [];
+  showScreen('screen-home');
+  toast('✅ Connexion réussie !');
+}
+
+function doRegister() {
+  screenHistory = [];
+  if (role === 'pro') {
+    showScreen('screen-pro-dashboard');
+  } else {
+    showScreen('screen-home');
+  }
+  toast('🎉 Compte créé avec succès !');
+}
+
+function selectRole(r) {
+  role = r;
+  document.getElementById('role-client').classList.toggle('selected', r === 'client');
+  document.getElementById('role-pro').classList.toggle('selected', r === 'pro');
+}
+
+// ===========================
+// HOME
+// ===========================
+function filterCat(el) {
+  document.querySelectorAll('.cat-chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  toast('🔍 Filtré : ' + el.querySelector('.cat-name').textContent);
+}
+
+// ===========================
+// BARBER PROFILE
+// ===========================
+const barbers = {
+  malik: { name: 'Malik B.', specialty: 'Barber · Dégradé · Paris 11e', rating: '4.9', reviews: '127', clients: '432', emoji: '✂️', bg: 'g1' },
+  sara: { name: 'Sara K.', specialty: 'Manucure · Gel · Paris 11e', rating: '4.8', reviews: '89', clients: '218', emoji: '💅', bg: 'g2' },
+  kevin: { name: 'Kevin T.', specialty: 'Barber · Rasage · Paris 11e', rating: '5.0', reviews: '204', clients: '612', emoji: '🪒', bg: 'g3' },
+  amira: { name: 'Amira L.', specialty: 'Extensions cils · Paris 11e', rating: '4.7', reviews: '56', clients: '143', emoji: '👁️', bg: 'g4' }
+};
+
+function showBarberProfile(id) {
+  const b = barbers[id] || barbers.malik;
+  document.getElementById('bp-name').textContent = b.name;
+  document.getElementById('bp-specialty').textContent = b.specialty;
+  document.getElementById('bp-rating').textContent = b.rating;
+  document.getElementById('bp-reviews').textContent = `(${b.reviews} avis)`;
+  document.getElementById('bp-clients').textContent = b.clients;
+  const hero = document.getElementById('bp-hero-bg');
+  hero.textContent = b.emoji;
+  hero.className = 'bp-hero-bg ' + b.bg;
+  showScreen('screen-barber-profile');
+}
+
+function selectService(wrapper, name, duration, price) {
+  document.querySelectorAll('.service-item').forEach(s => s.classList.remove('selected'));
+  wrapper.querySelector('.service-item').classList.add('selected');
+  selectedService = { name, duration, price };
+  document.getElementById('book-btn').innerHTML = `Réserver · <span id="book-price">${price}€</span>`;
+  toast(`✅ ${name} sélectionné`);
+}
+
+function toggleFavProfile(btn) {
+  btn.textContent = btn.textContent === '🤍' ? '❤️' : '🤍';
+  toast(btn.textContent === '❤️' ? '❤️ Ajouté aux favoris' : '💔 Retiré des favoris');
+}
+
+function toggleFav(btn) {
+  btn.textContent = btn.textContent === '🤍' ? '❤️' : '🤍';
+  toast(btn.textContent === '❤️' ? '❤️ Favori ajouté' : '💔 Favori retiré');
+}
+
+// ===========================
+// BOOKING
+// ===========================
+function showBookingScreen() {
+  document.getElementById('booking-service-name').textContent = `✂️ ${selectedService.name} · ${selectedService.duration}`;
+  document.getElementById('bs-service').textContent = selectedService.name;
+  document.getElementById('bs-price').textContent = `${selectedService.price},00€`;
+  const total = (parseFloat(selectedService.price) + 1.5).toFixed(2);
+  document.getElementById('bs-total').textContent = total + '€';
+  document.getElementById('confirm-total').textContent = (parseFloat(total) + parseFloat(selectedService.price) * 0.1).toFixed(2) + '€';
+  buildDatePicker();
+  buildTimeSlots();
+  showScreen('screen-booking');
+}
+
+function buildDatePicker() {
+  const container = document.getElementById('date-picker');
+  container.innerHTML = '';
+  const days = ['Dim','Lun','Mar','Mer','Jeu','Ven','Sam'];
+  const today = new Date();
+  for (let i = 0; i < 7; i++) {
+    const d = new Date(today);
+    d.setDate(today.getDate() + i);
+    const el = document.createElement('div');
+    el.className = 'date-item' + (i === 0 ? ' active' : '');
+    el.innerHTML = `<div class="date-day">${days[d.getDay()]}</div><div class="date-num">${d.getDate()}</div>${i < 3 ? '<div class="date-dot"></div>' : ''}`;
+    el.onclick = () => {
+      document.querySelectorAll('.date-item').forEach(x => x.classList.remove('active'));
+      el.classList.add('active');
+      selectedDate = `${days[d.getDay()]}. ${d.getDate()} ${['Jan','Fév','Mar','Avr','Mai','Juin','Juil','Aoû','Sep','Oct','Nov','Déc'][d.getMonth()]}`;
+      document.getElementById('bs-date').textContent = selectedDate;
+      document.getElementById('conf-date').textContent = selectedDate;
+    };
+    container.appendChild(el);
+  }
+  // Set initial
+  const firstDay = new Date(today);
+  selectedDate = `${days[firstDay.getDay()]}. ${firstDay.getDate()} Fév`;
+  document.getElementById('bs-date').textContent = selectedDate;
+  document.getElementById('conf-date').textContent = selectedDate;
+}
+
+const allSlots = ['09:00','09:30','10:00','10:30','11:00','11:30','12:00','14:00','14:30','15:00','15:30','16:00','16:30','17:00','17:30'];
+const unavailSlots = ['09:30','11:30','15:00'];
+
+function buildTimeSlots() {
+  const container = document.getElementById('time-grid');
+  container.innerHTML = '';
+  allSlots.forEach((t, i) => {
+    const el = document.createElement('div');
+    const unavail = unavailSlots.includes(t);
+    el.className = 'time-slot' + (unavail ? ' unavail' : '') + (i === 2 ? ' active' : '');
+    el.textContent = t;
+    if (!unavail) {
+      el.onclick = () => {
+        document.querySelectorAll('.time-slot:not(.unavail)').forEach(x => x.classList.remove('active'));
+        el.classList.add('active');
+        selectedTime = t;
+        document.getElementById('bs-time').textContent = t;
+        document.getElementById('conf-time').textContent = t;
+      };
+    }
+    container.appendChild(el);
+  });
+  selectedTime = '10:00';
+  document.getElementById('bs-time').textContent = '10:00';
+  document.getElementById('conf-time').textContent = '10:00';
+}
+
+function selectTip(el, pct) {
+  document.querySelectorAll('.tip-opt').forEach(x => x.classList.remove('active'));
+  el.classList.add('active');
+  const base = parseFloat(selectedService.price) + 1.5;
+  const tip = pct === '0%' ? 0 : base * parseFloat(pct) / 100;
+  const total = (base + tip).toFixed(2);
+  document.getElementById('confirm-total').textContent = total + '€';
+  if (pct !== '0%') toast(`💛 Pourboire ${pct} ajouté`);
+}
+
+function selectPayment(el) {
+  document.querySelectorAll('.payment-method').forEach(m => {
+    m.classList.remove('selected');
+    m.querySelector('.pm-selected').classList.remove('on');
+    m.querySelector('.pm-selected').textContent = '';
+  });
+  el.classList.add('selected');
+  el.querySelector('.pm-selected').classList.add('on');
+  el.querySelector('.pm-selected').textContent = '✓';
+}
+
+function confirmBooking() {
+  document.getElementById('conf-service').textContent = selectedService.name;
+  showScreen('screen-confirmation');
+  toast('🎉 Paiement confirmé !');
+}
+
+// ===========================
+// CHAT
+// ===========================
+function sendMessage() {
+  const input = document.getElementById('chat-input');
+  const text = input.value.trim();
+  if (!text) return;
+  const list = document.getElementById('chat-messages');
+  const msg = document.createElement('div');
+  msg.className = 'msg sent';
+  msg.innerHTML = `<div><div class="msg-bubble">${text}</div><div class="msg-time">${new Date().getHours()}:${String(new Date().getMinutes()).padStart(2,'0')}</div></div>`;
+  list.appendChild(msg);
+  input.value = '';
+  list.scrollTop = list.scrollHeight;
+  // Auto-reply
+  setTimeout(() => {
+    const reply = document.createElement('div');
+    reply.className = 'msg';
+    reply.innerHTML = `<div class="msg-av">✂️</div><div><div class="msg-bubble">Bien reçu ! Je prends note 😊</div><div class="msg-time">${new Date().getHours()}:${String(new Date().getMinutes()).padStart(2,'0')}</div></div>`;
+    list.appendChild(reply);
+    list.scrollTop = list.scrollHeight;
+  }, 1200);
+}
+
+// ===========================
+// SEARCH
+// ===========================
+function filterSearch(q) {
+  const count = q ? Math.max(1, Math.floor(Math.random()*6)+1) : 12;
+  document.getElementById('results-count').textContent = count + ' résultat' + (count > 1 ? 's' : '');
+}
+
+function toggleFilter(el) {
+  el.classList.toggle('active');
+}
+
+// ===========================
+// PRO DASHBOARD
+// ===========================
+function buildRevenueChart() {
+  const bars = document.getElementById('revenue-bars');
+  if (!bars) return;
+  const data = [65, 45, 80, 55, 90, 100, 70];
+  bars.innerHTML = data.map((h, i) => `
+    <div class="bar-group">
+      <div class="bar ${i === 6 ? 'bar-gold' : 'bar-dim'}" style="height:${h}px;"></div>
+    </div>
+  `).join('');
+}
+
+// ===========================
+// TOAST
+// ===========================
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(window._toastTimer);
+  window._toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ===========================
+// CLOCK
+// ===========================
+function updateClock() {
+  const now = new Date();
+  document.getElementById('status-time').textContent =
+    now.getHours() + ':' + String(now.getMinutes()).padStart(2,'0');
+}
+updateClock();
+setInterval(updateClock, 1000);
+
+// ===========================
+// INIT
+// ===========================
+window.onload = () => {
+  buildRevenueChart();
+};
+</script>
+</body>
+</html>
